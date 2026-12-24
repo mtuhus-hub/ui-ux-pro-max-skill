@@ -4,6 +4,7 @@ import { html, useMemo, useRef, useState } from '../../vendor/preact.js';
 import { courseById } from '../core/courses.js';
 import { shortDate } from '../core/dates.js';
 import { roundSummary } from '../core/day.js';
+import { position } from '../core/score.js';
 import { toPar } from '../core/words.js';
 import { tap } from './haptics.js';
 import { Mark, useApp } from './kit.js';
@@ -24,7 +25,7 @@ function Half({ part, name, now, onPick }) {
 
 export function Scorecard({ round, onPick }) {
   const { state, today } = useApp(), sum = useMemo(() => roundSummary(state, round, today), [state, round, today]);
-  const course = courseById(state.courses[round]), signed = state.signed[round], now = sum.played < 18 ? sum.played + 1 : 0;
+  const course = courseById(state.courses[round]), signed = state.signed[round], at = position(state, today), now = at.round === round ? at.hole : 0;
   return html`
     <article class="card" style=${{ '--accent-l': course.accent[0], '--accent-d': course.accent[1] }}>
       <header><h3>${course.name}</h3><p>${sum.first && `${shortDate(sum.first)}${sum.last > sum.first ? ` til ${shortDate(sum.last)}` : ''}`}</p></header>

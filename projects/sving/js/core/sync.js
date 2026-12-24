@@ -12,6 +12,7 @@ const newer = (a, b) => {
 };
 
 const keysOf = (a, b) => [...new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])].sort();
+const later = (a, b) => ((a ?? '') > (b ?? '') ? a : b);
 const mergeMap = (a, b, pick = newer) => Object.fromEntries(keysOf(a, b).map((k) => [k, pick(a?.[k], b?.[k])]));
 
 // Strokes are merged one by one, so a stroke on the phone and one on the Mac both count.
@@ -40,7 +41,7 @@ export function merge(a, b) {
     v: Math.max(a.v, b.v),
     gen: a.gen,
     start: a.start < b.start ? a.start : b.start,
-    settings: { ...settings, tips: mergeMap(a.settings.tips, b.settings.tips, (x, y) => ((x ?? '') > (y ?? '') ? x : y)) },
+    settings: { ...settings, seen: later(a.settings.seen, b.settings.seen), tips: mergeMap(a.settings.tips, b.settings.tips, later) },
     habits: mergeMap(a.habits, b.habits),
     days: mergeMap(a.days, b.days, mergeDay),
     waters: mergeMap(a.waters, b.waters),

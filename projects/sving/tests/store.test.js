@@ -178,3 +178,17 @@ test('nullstilling og gjenoppretting vinner over det som lå i skyen', async () 
   await settle();
   assert.deepEqual(Object.keys(s.get().habits), ['a']);
 });
+
+test('en gammel utgave av appen skriver ikke over det en nyere har lagret', async () => {
+  const newer = toDocs(strike(withHabits(3), START, 'a', { v: 'f' }, 50));
+  newer.main.v = 99;
+  const c = cloud(newer), s = make();
+  s.set(withHabits(1));
+  s.connect(c);
+  c.emit(false);
+  await settle();
+  s.update((x) => setNote(x, START, 'nytt', 90));
+  await settle();
+  assert.deepEqual(c.writes, []);
+  assert.equal(c.docs.main.v, 99);
+});

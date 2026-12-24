@@ -45,6 +45,12 @@ export function morning(state, today) {
   return { played, away, idle: empty[0]?.before ?? null, hole: played && position(state, played.key).hole, before: since[0].before, after: since.at(-1).after };
 }
 
+// The rounds on a course that have begun, oldest first. The next course can be chosen while the last day of a card still runs.
+export function roundsOn(state, id, today) {
+  const { round } = position(state, today);
+  return state.courses.flatMap((c, i) => (c === id && i <= round ? [i] : []));
+}
+
 const playedBefore = (state, today) => position(state, today).index;
 
 // The first full card that is not signed yet. Tonight's hole counts when every stroke is done.

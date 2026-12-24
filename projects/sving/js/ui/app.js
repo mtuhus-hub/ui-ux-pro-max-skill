@@ -26,21 +26,23 @@ const TABS = [
 ];
 let count = 0;
 
-export function Root({ store, waiting }) {
+// asking: the cloud has not answered yet, so there may be newer days than the ones on this device.
+export function Root({ store, asking }) {
   const [state, setState] = useState(store.get), [, sync] = useState(store.status), now = useNow();
   const today = dayKey(now, state.settings.dayStart), hour = now.getHours() + now.getMinutes() / 60;
   const [tab, setTab] = useState('today'), [sheets, setSheets] = useState([]), [scene, setScene] = useState(null);
-  const canvas = useRef(null), fly = useRef(false), begun = Object.keys(state.habits).length > 0;
+  const canvas = useRef(null), show = useRef(null), fly = useRef(false), begun = Object.keys(state.habits).length > 0;
 
   useEffect(() => store.subscribe((s) => { setState(s); sync(store.status); }), []);
   useEffect(() => {
     let on = true;
-    import('./scene.js').then(({ Scene }) => { if (on) setScene(new Scene(canvas.current)); });
+    import('./scene.js').then(({ Scene }) => { if (on) setScene((show.current = new Scene(canvas.current))); });
     return () => { on = false; };
   }, []);
 
   const { sound, haptics, look } = state.settings;
-  useEffect(() => { setSound(sound); setHaptics(haptics); setLook(look); }, [sound, haptics, look]);
+  setHaptics(haptics);
+  useEffect(() => { setSound(sound); setLook(look); }, [sound, look]);
 
   const open = useCallback((View, props) => setSheets((all) => [...all, { key: ++count, View, props }]), []);
   const shut = (key) => setSheets((all) => all.filter((s) => s.key !== key));
@@ -57,18 +59,18 @@ export function Root({ store, waiting }) {
     const s = store.get(), due = cardToSign(s, today), at = position(s, today);
     if (due != null && !s.courses[due + 1]) open(SignSheet, { round: due, done: () => choose(due + 1) });
     else if (!s.courses[at.round]) choose(at.round);
-    else { fly.current = true; setTab('today'); scene?.stage.flyover(); }
+    else { setTab('today'); if (show.current) show.current.fly(); else fly.current = true; }
   };
   const choose = (round) => { if (!store.get().courses[round]) open(NextCourse, { round, done: () => { fly.current = true; } }); };
 
   useEffect(() => {
-    if (!begun) return;
+    if (!begun || asking) return;
     store.update((s) => A.open(s, today));
     const s = store.get(), report = morning(s, today);
-    if (s.settings.seen !== today) act((x, t) => A.setSettings(x, { seen: today }, t));
+    act((x) => A.markSeen(x, today));
     if (report) open(MorningSheet, { report, card: cardToSign(s, today), onward });
     else if (s.settings.seen !== today || !s.courses[position(s, today).round]) onward();
-  }, [begun, today]);
+  }, [begun, asking, today]);
 
   // ---------- The scene ----------
 
@@ -101,7 +103,7 @@ export function Root({ store, waiting }) {
     <${App.Provider} value=${app}>
       <div class=${`app ${begun ? '' : 'starting'}`} style=${{ '--accent-l': accent[0], '--accent-d': accent[1] }}>
         <div class="scene" hidden=${begun && tab !== 'today'}><canvas ref=${canvas} aria-hidden="true" /></div>
-        ${begun ? html`<${Now} key=${tab} />` : waiting ? html`<${Waiting} />` : html`<${Start} />`}
+        ${begun ? html`<${Now} key=${tab} />` : asking ? html`<${Waiting} />` : html`<${Start} />`}
         ${begun && html`<div class="fade" />
           <nav class="tabs glass" role="tablist" aria-label="Sider">
             <span class="pill" style=${{ transform: `translateX(${TABS.findIndex((t) => t.id === tab) * 100}%)` }} />

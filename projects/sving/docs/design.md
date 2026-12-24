@@ -57,6 +57,11 @@ Handicapet følger mønsteret fra det gamle EGA-systemet:
   appen teller dagene og spør på den tredje om du vil slå eller ta fridropp.
 - **Vind:** du melder selv om dagen er rolig, vanlig eller tøff. I kuling viser alle
   vaner den lille versjonen først.
+- **En ny vane koster ikke et bom samme dag.** Er den delen av dagen over, eller er
+  dagens hull spilt, er den med fra neste gang den står på planen. Vil du ha den på
+  dagens hull likevel, legger du den til for i dag.
+- **Et spilt hull står.** Stenger du banen etterpå, begynner pausen neste dag. Når
+  kortet er signert, er dagene på det låst.
 
 ## Uttrykk
 
@@ -73,6 +78,10 @@ Handicapet følger mønsteret fra det gamle EGA-systemet:
 - Hvit tekst over himmelen ligger på et mørkt slør som er dypere der himmelen er lys.
   Målt på åtte himler er kontrasten 4,5 til 1 eller bedre midt på skalaen, og 3,6
   på de lyseste flekkene.
+- Sving, treff, flukt og landing har egne lyder. På iPhone kan en nettside fra og med
+  iOS 26.5 ikke gi vibrasjon på egen hånd, bare svare på en finger på en innebygd
+  bryter. Ballen og hovedknappene har derfor en usynlig bryter over seg. Toppen av
+  svingen, landingen og hjulene høres der, men kjennes ikke.
 - Spørsmålet om hva som stoppet deg sist, stilles én gang og brukes igjen når du er
   tilbake etter noen tomme dager.
 
@@ -89,7 +98,8 @@ Ren HTML, CSS og JavaScript-moduler uten byggesteg. `three` til 3D og
 
 Data lagres lokalt først. Der appen har en lagringstjeneste, speiles alt til
 brukerens private område og flettes per dag og vane, så to enheter kan brukes om
-hverandre.
+hverandre. Morgenrapporten venter på skyen i inntil tre sekunder, så en telefon som
+har ligget ubrukt, ikke viser et gammelt handicap.
 
 ## Ikke med nå
 

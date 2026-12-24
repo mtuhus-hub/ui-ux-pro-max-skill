@@ -4,7 +4,7 @@ import { html, useMemo, useState } from '../../vendor/preact.js';
 import { word } from '../core/caddie.js';
 import { COURSES, courseById } from '../core/courses.js';
 import { shortDate } from '../core/dates.js';
-import { cardToSign, roundSummary } from '../core/day.js';
+import { cardToSign, roundsOn, roundSummary } from '../core/day.js';
 import { position } from '../core/score.js';
 import { HOLES } from '../core/state.js';
 import { cap, plus, toPar } from '../core/words.js';
@@ -23,7 +23,7 @@ export function Course() {
   return html`
     <${Page} name="course" title=${now === 'courses' ? 'Baner' : course.name} sub=${now === 'courses' ? `${playedText(state)}` : course.about}>
       <${Segmented} label="Vis" options=${PARTS} value=${now} onChange=${(v) => set((part = v))} />
-      ${now === 'holes' && html`<${Holes} course=${course} card=${sum.card} next=${sum.played + 1} />`}
+      ${now === 'holes' && html`<${Holes} course=${course} card=${sum.card} next=${at.hole} />`}
       ${now === 'card' && html`
         <${Scorecard} round=${at.round} onPick=${(c) => { tap(); open(DaySheet, { day: c.key }); }} />
         ${due != null && html`<${Btn} kind="main" wide icon="signature" onClick=${() => sign(due)}>Signer kortet<//>`}
@@ -47,14 +47,14 @@ export function Holes({ course, card, next }) {
 // ---------- All the courses ----------
 
 const times = (n) => (n === 1 ? 'én gang' : `${word(n)} ganger`);
-const roundsOn = (state, id) => state.courses.flatMap((c, round) => (c === id ? [round] : []));
 
 export function statusOf(state, id, today) {
-  const now = position(state, today), rounds = roundsOn(state, id);
+  const now = position(state, today), rounds = roundsOn(state, id, today);
   if (rounds.includes(now.round)) return `Du er på hull ${now.hole} av ${HOLES}`;
+  if (state.courses[now.round + 1] === id) return 'Neste bane';
   if (!rounds.length) return 'Ikke spilt';
   const best = Math.min(...rounds.map((r) => roundSummary(state, r, today).score));
-  return `Spilt ${times(rounds.length)}, ${rounds.length > 1 ? 'best ' : ''}${plus(best).toLowerCase()}`;
+  return `Spilt ${times(rounds.length)}, ${rounds.length > 1 ? 'best ' : ''}${best ? plus(best) : 'på par'}`;
 }
 
 function playedText(state) {
@@ -69,7 +69,7 @@ export const Cover = ({ course, status, chosen, onClick }) => html`
   </button>`;
 
 export function CourseSheet({ id, onClose }) {
-  const { state, today, open } = useApp(), course = courseById(id), rounds = roundsOn(state, id), now = position(state, today).round;
+  const { state, today, open } = useApp(), course = courseById(id), rounds = roundsOn(state, id, today), now = position(state, today).round;
   return html`
     <${Sheet} title=${course.name} size="tall" onClose=${onClose}>
       <div class="cover still" style=${{ '--ground': THEMES[id].map.fairway }}><img src=${`covers/${id}.webp`} alt="" /></div>

@@ -3,8 +3,8 @@
 
 import { html, useEffect, useMemo, useRef } from '../../vendor/preact.js';
 import { CLOSE, grade, LATEST, ring, TOP } from '../core/swing.js';
-import { tap } from './haptics.js';
-import { reduced } from './kit.js';
+import { bump, tap } from './haptics.js';
+import { Feel, reduced } from './kit.js';
 import { tick, wakeSound } from './sound.js';
 
 // Dimples, evenly spread over a sphere and seen from the front.
@@ -28,6 +28,14 @@ export const GolfBall = ({ size = 84, tone = '#fff' }) => html`
     <circle r="49" fill="url(#ball-light)" />
   </svg>`;
 
+// Held so long that the swing lets go by itself, the finger is still down. Where it lifts is not a press of anything.
+function deafen() {
+  const off = () => { removeEventListener('click', hush, true); removeEventListener('pointerdown', off, true); };
+  const hush = (e) => { if (!e.isTrusted) return; e.stopPropagation(); e.preventDefault(); off(); };
+  addEventListener('click', hush, true);
+  addEventListener('pointerdown', off, true);
+}
+
 const R = 78, AROUND = 2 * Math.PI * R;
 
 function overlay(host, at, color, size) {
@@ -40,7 +48,7 @@ function overlay(host, at, color, size) {
 }
 
 export function SwingBall({ color, tone, label, onStrike, size = 166 }) {
-  const btn = useRef(null), run = useRef(null), last = useRef(0);
+  const btn = useRef(null), run = useRef(null), last = useRef(-Infinity);
   useEffect(() => () => drop(), []);
 
   const drop = () => {
@@ -53,7 +61,7 @@ export function SwingBall({ color, tone, label, onStrike, size = 166 }) {
     setTimeout(() => r.over.el.remove(), 380);
   };
 
-  const begin = () => {
+  const begin = (finger) => {
     if (run.current) return;
     const box = btn.current.getBoundingClientRect(), at = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
     wakeSound();
@@ -62,9 +70,9 @@ export function SwingBall({ color, tone, label, onStrike, size = 166 }) {
     const frame = () => {
       const ms = performance.now() - r.t0;
       r.over.arc.style.strokeDashoffset = AROUND * (1 - ring(ms));
-      if (!r.top && ms >= TOP) { r.top = true; r.over.el.classList.add('down'); tap(); tick(); }
+      if (!r.top && ms >= TOP) { r.top = true; r.over.el.classList.add('down'); bump(); tick(); }
       if (ms > CLOSE + 60) r.over.el.classList.add('late');
-      if (ms >= LATEST) end(ms); else r.raf = requestAnimationFrame(frame);
+      if (ms >= LATEST) { if (finger) deafen(); end(ms); } else r.raf = requestAnimationFrame(frame);
     };
     r.raf = requestAnimationFrame(frame);
   };
@@ -91,11 +99,11 @@ export function SwingBall({ color, tone, label, onStrike, size = 166 }) {
 
   return html`
     <button ref=${btn} type="button" class="swingball" aria-label=${label}
-      onPointerDown=${(e) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); begin(); }}
+      onPointerDown=${(e) => { if (e.button) return; if (e.pointerType === 'mouse') e.currentTarget.setPointerCapture(e.pointerId); begin(true); }}
       onPointerMove=${move} onPointerUp=${() => end()} onPointerCancel=${drop} onContextMenu=${(e) => e.preventDefault()}
       onKeyDown=${(e) => { if ((e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) begin(); } }}
       onKeyUp=${(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); end(); } }}
       onClick=${() => { if (!run.current && performance.now() - last.current > 700) fire({ q: null, word: null }); }}>
-      <span class="swingball-in">${useMemo(() => html`<${GolfBall} tone=${tone} />`, [tone])}</span>
+      <span class="swingball-in">${useMemo(() => html`<${GolfBall} tone=${tone} />`, [tone])}</span><${Feel} />
     </button>`;
 }

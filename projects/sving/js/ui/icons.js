@@ -84,7 +84,16 @@ const PATHS = {
 };
 
 // The ones offered for a habit.
-export const HABIT_ICONS = ['golf', 'flag-pennant', 'barbell', 'person-simple-run', 'person-simple-walk', 'bicycle', 'person-simple-swim', 'person-simple-tai-chi', 'heartbeat', 'book-open-text', 'moon-stars', 'bed', 'list-checks', 'chat-circle-text', 'handshake', 'users-three', 'phone', 'device-mobile-slash', 'notebook', 'pencil-line', 'drop', 'fork-knife', 'carrot', 'egg', 'coffee', 'sun-horizon', 'brain', 'lightbulb', 'translate', 'music-notes', 'piggy-bank', 'broom', 'house-line', 'baby', 'dog', 'heart', 'star', 'clock', 'target', 'trophy', 'mountains', 'pill', 'tooth', 'plant'];
+export const HABIT_ICONS = {
+  golf: 'Golf', 'flag-pennant': 'Vimpel', barbell: 'Vektstang', 'person-simple-run': 'Løper', 'person-simple-walk': 'Gående', bicycle: 'Sykkel',
+  'person-simple-swim': 'Svømmer', 'person-simple-tai-chi': 'Tøyning', heartbeat: 'Puls', 'book-open-text': 'Bok', 'moon-stars': 'Måne', bed: 'Seng',
+  'list-checks': 'Liste', 'chat-circle-text': 'Samtale', handshake: 'Håndtrykk', 'users-three': 'Folk', phone: 'Telefon', 'device-mobile-slash': 'Mobil av',
+  notebook: 'Notatbok', 'pencil-line': 'Blyant', drop: 'Dråpe', 'fork-knife': 'Bestikk', carrot: 'Gulrot', egg: 'Egg',
+  coffee: 'Kaffe', 'sun-horizon': 'Soloppgang', brain: 'Hjerne', lightbulb: 'Lyspære', translate: 'Språk', 'music-notes': 'Noter',
+  'piggy-bank': 'Sparegris', broom: 'Kost', 'house-line': 'Hus', baby: 'Baby', dog: 'Hund', heart: 'Hjerte',
+  star: 'Stjerne', clock: 'Klokke', target: 'Blink', trophy: 'Pokal', mountains: 'Fjell', pill: 'Pille',
+  tooth: 'Tann', plant: 'Plante',
+};
 
 export const Icon = ({ name, size = 22, style }) => html`
   <svg class="icon" width=${size} height=${size} viewBox="0 0 256 256" aria-hidden="true" style=${style}><path d=${PATHS[name] ?? PATHS.star} /></svg>`;

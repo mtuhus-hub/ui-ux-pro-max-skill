@@ -17,7 +17,7 @@ import { SettingsSheet } from './sheets.js';
 const LETTERS = ['M', 'T', 'O', 'T', 'F', 'L', 'S'];
 
 export function Bag() {
-  const { state, today, act, open } = useApp(), all = Object.values(state.habits).sort(byOrder), bag = all.filter((h) => !h.to), out = all.filter((h) => h.to);
+  const { state, today, hour, act, open } = useApp(), all = Object.values(state.habits).sort(byOrder), bag = all.filter((h) => !h.to), out = all.filter((h) => h.to);
   const names = new Set(all.map((h) => h.name.toLowerCase()));
   return html`
     <${Page} name="bag" title="Bag" sub=${`${bag.length} av ${MAX_IN_BAG} køller`} action=${html`<button class="round" aria-label="Innstillinger" onClick=${() => open(SettingsSheet)}><${Icon} name="gear-six" size=${23} /></button>`}>
@@ -33,7 +33,7 @@ export function Bag() {
       ${out.length > 0 && html`
         <${Section} title="Ute av bagen"><div class="group">${out.map((h) => html`
           <${Row} lead=${html`<${Tile} icon=${h.icon} color=${h.color} />`} title=${h.name} sub=${daysText(h.days)}>
-            <button class="link" onClick=${() => { tap(); if (A.problem(state, h)) open(HabitEditor, { id: h.id }); else act((s, t) => A.restoreHabit(s, h.id, today, t)); }}>Hent inn</button><//>`)}</div><//>`}
+            <button class="link" onClick=${() => { tap(); if (A.problem(state, h)) open(HabitEditor, { id: h.id }); else act((s, t) => A.restoreHabit(s, h.id, today, t, hour)); }}>Hent inn</button><//>`)}</div><//>`}
     <//>`;
 }
 

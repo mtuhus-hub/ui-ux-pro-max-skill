@@ -5,7 +5,7 @@ import { html, useMemo, useState } from '../../vendor/preact.js';
 import * as A from '../core/actions.js';
 import { calendarFile } from '../core/calendar.js';
 import { COURSES, courseById } from '../core/courses.js';
-import { roundSummary } from '../core/day.js';
+import { dayView, roundSummary } from '../core/day.js';
 import { fmtHcp, scoreName } from '../core/score.js';
 import { emptyState, HOLES } from '../core/state.js';
 import { bestStroke } from '../core/stats.js';
@@ -113,7 +113,7 @@ export function SettingsSheet({ onClose }) {
       <${Section} title="Påminnelser" foot=${calendar ? 'Vanene med fast klokkeslett legges i kalenderen med varsel. Endrer du dem senere, last ned filen på nytt.' : 'Gi en vane et fast klokkeslett, så kan du legge den i kalenderen med varsel.'}>
         <div class="group"><${Row} lead=${html`<${Tile} icon="calendar-plus" color="rod" />`} title="Legg i kalenderen" disabled=${!calendar} onClick=${() => save('sving.ics', calendar, 'text/calendar')} /></div>
       <//>
-      <${Section} title="Pause" foot=${shut ? 'Handicapet står stille til du åpner.' : 'For ferie og sykdom. Handicapet står stille, og hullet venter.'}>
+      <${Section} title="Pause" foot=${shut ? `${dayView(state, today).complete ? 'Stengt fra i morgen. ' : ''}Handicapet står stille til du åpner.` : 'For ferie og sykdom. Handicapet står stille, og hullet venter.'}>
         <div class="group"><${Row} lead=${html`<${Tile} icon=${shut ? 'play' : 'pause'} color="oransje" />`} title=${shut ? 'Åpne banen' : 'Steng banen'} onClick=${() => { tap(); act((x, t) => (shut ? A.openCourse(x, today, t) : A.closeCourse(x, today, t))); }} /></div>
       <//>
       <${Section} title="Dataene dine" foot=${said ?? (inViewer ? SYNC[store.status] + '.' : 'Alt ligger på denne enheten. Ta en kopi av og til.')}>

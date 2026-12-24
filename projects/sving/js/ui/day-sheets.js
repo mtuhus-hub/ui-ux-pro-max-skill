@@ -2,7 +2,7 @@
 
 import { html, useState } from '../../vendor/preact.js';
 import * as A from '../core/actions.js';
-import { addDays, longDate, parse, relDay } from '../core/dates.js';
+import { addDays, longDate, relDay } from '../core/dates.js';
 import { dayView } from '../core/day.js';
 import { byOrder } from '../core/schedule.js';
 import { scoreName } from '../core/score.js';
@@ -35,7 +35,7 @@ export function AddToday({ onClose }) {
   return html`<${Sheet} title="Et slag til i dag" size="low" onClose=${onClose}>${(leave) => html`
     ${free.length > 0 && html`<div class="group">${free.map((h) => html`
       <${Row} lead=${html`<${Tile} icon=${h.icon} color=${h.color} />`} title=${h.name} sub=${h.full} onClick=${() => { tap(); act((s, t) => A.addToday(s, today, h.id, t)); leave(); }}><${Plus} /><//>`)}</div>`}
-    <div class="group"><${Row} tone="act" title="Ny vane" onClick=${() => leave(() => open(HabitEditor))} /></div>`}<//>`;
+    <div class="group"><${Row} tone="act" title="Ny vane" onClick=${() => leave(() => open(HabitEditor, { now: true }))} /></div>`}<//>`;
 }
 
 // ---------- The water ----------
@@ -43,7 +43,7 @@ export function AddToday({ onClose }) {
 export function WaterSheet({ id, onClose }) {
   const { state, today, act } = useApp(), w = id ? state.waters[id] : null;
   const [text, setText] = useState(w?.text ?? ''), [line, setLine] = useState(w?.line ?? '');
-  const since = A.activeWater(state, today)?.done === today ? addDays(today, 1) : today;
+  const locked = A.isLocked(state, today), since = locked || A.activeWater(state, today)?.done === today ? addDays(today, 1) : today;
   const age = w ? A.waterAge(w, today) : 0, over = !!w?.done;
   const save = (leave) => { act((s, t) => (w ? A.editWater(s, id, text, line, t) : A.addWater(s, since, text, line, t))); leave(); };
 
@@ -61,7 +61,8 @@ export function WaterSheet({ id, onClose }) {
         <${Section} title="Åpninger du kan låne"><div class="group">${OPENINGS.map((o) => html`<${Row} title=${o} onClick=${() => { tap(); setLine(o); }} />`)}</div><//>`}
       ${w && !over && html`
         <${Section} foot=${age >= 3 ? 'Å droppe den er også en beslutning. Å vente er ikke det.' : 'Fridropp koster ingenting. Den forsvinner fra banen.'}>
-          <div class="group"><${Row} tone="bad" title="Ta fridropp" onClick=${() => { tap(); act((s, t) => A.dropWater(s, id, today, t)); leave(); }} /></div><//>`}`}
+          <div class="group"><${Row} tone="bad" title="Ta fridropp" onClick=${() => { tap(); act((s, t) => A.dropWater(s, id, today, t)); leave(); }} /></div><//>`}
+      ${over && w.done === today && !locked && html`<div class="group"><${Row} tone="bad" title="Angre dagens slag" onClick=${() => { tap(); act((s, t) => A.uncarryWater(s, id, t)); leave(); }} /></div>`}`}
     <//>`;
 }
 
@@ -74,7 +75,7 @@ export function DaySheet({ day, onClose }) {
   const { state, today, act } = useApp(), view = dayView(state, day), { status, score } = view.result;
   const locked = A.isLocked(state, day), done = state.days[day]?.done ?? {}, mull = status === 'mulligan', free = A.mulligansLeft(state, day);
   const [note, setNote] = useState(view.note);
-  const set = (id, v) => act((s, t) => (v === '-' ? A.unstrike(s, day, id, t) : A.strike(s, day, id, { v, q: done[id]?.q ?? null }, day === today ? t : parse(day).getTime())));
+  const set = (id, v) => act((s, t) => A.correct(s, day, id, v, t));
 
   return html`
     <${Sheet} title=${cap(longDate(day))} onClose=${onClose} size="tall">

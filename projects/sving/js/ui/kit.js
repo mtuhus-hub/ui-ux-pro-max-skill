@@ -6,7 +6,7 @@ import { makeHole } from '../core/hole.js';
 import { scoreName } from '../core/score.js';
 import { THEMES } from '../scene/themes.js';
 import { tile } from './colors.js';
-import { tap } from './haptics.js';
+import { bump, feels, tap } from './haptics.js';
 import { Icon } from './icons.js';
 import { tick } from './sound.js';
 
@@ -123,8 +123,12 @@ export function Row({ lead, title, sub, value, chev, onClick, tone = '', disable
     : html`<div class=${`row ${tone}`} style=${style}>${inner}</div>`;
 }
 
+// Lies unseen over a control and hands the tap on to a switch, which an iPhone answers with a tick.
+export const Feel = () => feels() && html`
+  <label class="feel" aria-hidden="true"><input type="checkbox" tabindex="-1" ref=${(el) => el?.setAttribute('switch', '')} onClick=${(e) => e.stopPropagation()} /></label>`;
+
 export const Btn = ({ kind = '', wide, small, icon, onClick, disabled, children }) => html`
-  <button class=${`btn ${kind} ${wide ? 'wide' : ''} ${small ? 'small' : ''}`} onClick=${onClick} disabled=${disabled}>${icon && html`<${Icon} name=${icon} size=${18} />`}${children}</button>`;
+  <button class=${`btn ${kind} ${wide ? 'wide' : ''} ${small ? 'small' : ''}`} onClick=${onClick} disabled=${disabled}>${icon && html`<${Icon} name=${icon} size=${18} />`}${children}${kind.startsWith('main') && html`<${Feel} />`}</button>`;
 
 // ---------- Controls ----------
 
@@ -155,7 +159,7 @@ function Wheel({ items, index, label, onChange }) {
     const i = Math.max(0, Math.min(items.length - 1, Math.round(ref.current.scrollTop / STEP)));
     if (i === last.current) return;
     last.current = i;
-    tap(4); tick();
+    bump(4); tick();
     onChange(i);
   };
   return html`<div class="wheel num" ref=${ref} tabindex="0" role="spinbutton" aria-label=${label} aria-valuenow=${index} aria-valuetext=${items[index]} onScroll=${scroll}>${items.map((t) => html`<div>${t}</div>`)}</div>`;
@@ -188,7 +192,7 @@ export function Rolling({ from, to, format, delay = 700, ms = 1300 }) {
     let raf, last = from, begin = performance.now() + delay;
     const step = (now) => {
       const p = Math.min(1, Math.max(0, (now - begin) / ms)), v = Math.round(from + (to - from) * (1 - (1 - p) ** 2.4));
-      if (v !== last) { last = v; set(v); tap(4); tick(); }
+      if (v !== last) { last = v; set(v); bump(4); tick(); }
       if (p < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);

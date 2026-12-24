@@ -40,7 +40,7 @@ function overload(state, played) {
 function weekdayGap(state, today, h, all) {
   for (let d = 0; d < 7; d++) {
     const on = all.filter((r) => weekday(r.key) === d), off = all.filter((r) => weekday(r.key) !== d);
-    if (on.length < 4 || off.length < 6 || share(on) > 0.35 || share(off) - share(on) < 0.35 || !((h.days >> d) & 1)) continue;
+    if (on.length < 4 || off.length < 6 || share(on) > 0.35 || share(off) - share(on) < 0.35 || !((h.days >> d) & 1) || h.days === 1 << d) continue;
     return {
       id: `weekday:${h.id}:${d}`, title: `${WEEKDAYS[d][0].toUpperCase()}${WEEKDAYS[d].slice(1)} er ikke dagen`,
       text: `${h.name} glipper på ${WEEKDAYS[d]}er. ${count(on)}, mot ${count(off)} de andre dagene.`,
@@ -101,7 +101,7 @@ function more(played) {
   if (last.length < 12 || last.some((r) => r.score > 0 || r.planned > 4)) return null;
   return {
     id: 'more', title: 'Plass til et slag til',
-    text: 'Tolv hull på rad uten bom. Enten er du i form, eller så er banen for lett.',
+    text: 'Tolv hull på rad med par eller bedre. Enten er du i form, eller så er banen for lett.',
     action: { kind: 'add', label: 'Legg i bagen' },
   };
 }

@@ -5,7 +5,7 @@ import { holeOf } from '../core/hole.js';
 import { Flat } from '../scene/flat.js';
 import { Stage } from '../scene/stage.js';
 import { trace, WATER } from './colors.js';
-import { double, tap } from './haptics.js';
+import { bump, double } from './haptics.js';
 import { reduced } from './kit.js';
 import * as sound from './sound.js';
 
@@ -33,31 +33,46 @@ export class Scene {
 
   light(hour) { if (hour !== this.hour) { this.hour = hour; this.stage.setLight(hour); } }
 
+  // Comes in over the green, at once or as soon as the hole is there.
+  fly() { if (this.stage.hole && !this.building) this.stage.flyover(); else this.due = true; }
+
   // fly: come in over the green, the way a new hole is presented.
   async show(view, { fly = false } = {}) {
-    const hole = holeOf(view), day = key(view), was = this.shown;
-    if (was && was.hole === hole.id && was.day === day && was.wet === view.hazard) { this.stage.setWind(view.wind ?? 1); return; }
-    this.shown = { hole: hole.id, day, wet: view.hazard };
-    if (was?.hole === hole.id && was.day === day) {
+    const hole = holeOf(view), was = this.shown;
+    this.keep(view);
+    if (was?.hole !== hole.id) {
+      if (fly) this.due = true;
+      this.building = true;
+      await this.stage.setHole(hole);
+      if (this.shown.hole !== hole.id) return; // already on its way to another one
+      this.building = false;
+    } else if (this.building) return; // the day is drawn when the hole is there
+    else if (was.day === this.shown.day) {
+      if (was.wet === view.hazard) { this.stage.setWind(view.wind ?? 1); return; }
       if (view.hazard) sound.fill();
       return this.stage.setHazard(view.hazard);
     }
-    if (was?.hole !== hole.id) await this.stage.setHole(hole);
-    if (this.shown.hole !== hole.id) return;
-    this.stage.setDay({ total: view.total, strokes: view.strokes.map(paint), hazard: view.hazard, wind: view.wind ?? 1 });
+    const now = this.view, due = this.due;
+    this.due = false;
+    this.stage.setDay({ total: now.total, strokes: now.strokes.map(paint), hazard: now.hazard, wind: now.wind ?? 1 });
     this.stage.snap();
     this.canvas.classList.add('ready');
-    if (fly && !view.strokes.length) await this.stage.flyover();
+    if (due && !now.strokes.length) await this.stage.flyover();
   }
 
+  keep(view) { this.view = view; this.shown = { hole: holeOf(view).id, day: key(view), wet: view.hazard }; }
+
   // Plays the stroke that takes the day to view. on.land is told when the ball is down.
+  // Before the hole is there nothing is played, and the stroke is simply on it when it comes.
   hit(view, stroke, on = {}) {
-    this.shown = { hole: holeOf(view).id, day: key(view), wet: view.hazard };
+    if (!this.shown) return null;
+    this.keep(view);
+    if (this.building) return null;
     return this.stage.hit(paint(stroke), {
       total: view.total,
       on: {
         strike: (kind, time) => { sound.strike(kind, stroke.q); if (kind !== 'putt') sound.flight(time); },
-        land: () => { sound.land(); tap(6); on.land?.(); },
+        land: () => { sound.land(); bump(6); on.land?.(); },
         cup: () => { sound.cup(); double(); on.land?.(); },
       },
     });
@@ -65,6 +80,6 @@ export class Scene {
 
   reveal(score) {
     if (score < 1) sound.clap(score < 0 ? 9 : 4);
-    return this.stage.reveal();
+    return this.building ? null : this.stage.reveal();
   }
 }

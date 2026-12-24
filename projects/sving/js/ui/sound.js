@@ -8,6 +8,7 @@ export const setSound = (value) => { on = value; };
 export function wakeSound() {
   if (!on) return;
   try {
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient'; // music and podcasts play on, and the mute switch counts
     if (!ctx) use(new (window.AudioContext || window.webkitAudioContext)());
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
   } catch { on = false; }
@@ -24,7 +25,6 @@ export function use(context) {
   const d = hiss.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
-
 
 // A gain that rises fast and dies away.
 function envelope(at, peak, attack, decay) {

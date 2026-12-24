@@ -43,9 +43,9 @@ test('dagens beste slag får en grunn', () => {
   const s = withHabits(2, { a: { name: 'Styrke' } });
   assert.deepEqual(W.bestText({ kind: 'water', text: 'Ringe Ola', days: 3 }, s), { name: 'Over vannet', why: '«Ringe Ola» hadde ligget foran deg i tre dager.' });
   assert.equal(W.bestText({ kind: 'water', text: 'Ringe Ola', days: 0 }, s).why, '«Ringe Ola», samme dag som du skrev det opp.');
-  assert.equal(W.bestText({ kind: 'water', text: 'Ringe Ola', days: 1 }, s).why, '«Ringe Ola» hadde ligget foran deg siden i går.');
+  assert.equal(W.bestText({ kind: 'water', text: 'Ringe Ola', days: 1 }, s).why, '«Ringe Ola» hadde ligget foran deg i én dag.');
   assert.deepEqual(W.bestText({ kind: 'back', id: 'a', misses: 4 }, s), { name: 'Styrke', why: 'Tilbake etter fire bom på rad.' });
-  assert.equal(W.bestText({ kind: 'rare', id: 'a', done: 3, planned: 9 }, s).why, 'Den har sittet 3 av 9 ganger. I dag satt den.');
+  assert.equal(W.bestText({ kind: 'rare', id: 'a', done: 3, planned: 9 }, s).why, 'Den har sittet 3 av 9 ganger. Denne gangen satt den.');
   assert.equal(W.bestText(null, s), null);
 });
 
@@ -98,4 +98,19 @@ test('den som kommer tilbake, får svar på det som stoppet sist', () => {
   for (const why of ['streak', 'boring', 'nag', 'empty']) { const t = W.backText(why); assert.match(t, /\.$/); assert.ok(t.length <= 80, t); }
   assert.equal(W.backText(null), null);
   assert.equal(W.backText('noe annet'), null);
+});
+
+test('antall hull står riktig i entall og flertall', () => {
+  assert.equal(W.holesText(1), 'Ett hull spilt.');
+  assert.equal(W.holesText(7), 'Sju hull spilt.');
+  assert.equal(W.holesText(40), '40 hull spilt.');
+});
+
+test('en vane som må vente, får vite hvorfor og til når', () => {
+  const h = { slot: 0, days: 127 }; // START er en mandag
+  assert.equal(W.lateText('over', h, START), 'Morgenen er over. Den er med fra i morgen.');
+  assert.equal(W.lateText('over', { ...h, slot: 1 }, START), 'Det er alt kveld. Den er med fra i morgen.');
+  assert.equal(W.lateText('played', h, START), 'Dagens hull er spilt. Den er med fra i morgen.');
+  assert.equal(W.lateText('over', { ...h, days: 0b0010001 }, START), 'Morgenen er over. Den er med fra fredag.');
+  assert.equal(W.lateText('over', { ...h, days: 1 }, START), 'Morgenen er over. Den er med fra mandag.');
 });

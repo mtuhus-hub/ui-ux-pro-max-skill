@@ -2,7 +2,7 @@
 // there is one. The cloud can be slow, absent or ahead: nothing is written to it before it has
 // answered, and what it holds is merged with what is here, never the other way around.
 
-import { emptyState } from './state.js';
+import { emptyState, VERSION } from './state.js';
 import { fromDocs, merge, toDocs, validate } from './sync.js';
 
 // The same content always gives the same text, whatever order the keys come in.
@@ -90,8 +90,8 @@ export function createStore({ local, today, wait = 700, retry = 3000 }) {
         if (cloud !== c) return;
         const docs = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
         const whole = fromDocs(docs), theirs = whole && validate(whole);
-        // Another device is in the middle of starting over: wait for the rest of it.
-        c.behind = !theirs && Object.values(docs).some((d) => d.gen > state.gen);
+        // Another device is in the middle of starting over, or runs a newer version of the app than this one: leave it be.
+        c.behind = !theirs && Object.values(docs).some((d) => d.gen > state.gen || d.v > VERSION);
         if (theirs) {
           const both = merge(state, theirs);
           if (canon(both) !== canon(state)) keep(both);

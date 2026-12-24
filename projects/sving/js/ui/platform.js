@@ -28,10 +28,13 @@ export async function saveFile(name, text, type) {
   return true;
 }
 
+// Kept on the page while the picker is open, or an iPhone may forget who asked.
 export const pickFile = (accept) => new Promise((done) => {
-  const input = Object.assign(document.createElement('input'), { type: 'file', accept });
-  input.onchange = async () => done(input.files[0] ? await input.files[0].text() : null);
-  input.oncancel = () => done(null);
+  const input = Object.assign(document.createElement('input'), { type: 'file', accept, hidden: true });
+  const end = (text) => { input.remove(); done(text); };
+  input.onchange = async () => end(input.files[0] ? await input.files[0].text() : null);
+  input.oncancel = () => end(null);
+  document.body.append(input);
   input.click();
 });
 

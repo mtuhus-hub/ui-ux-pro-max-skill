@@ -79,3 +79,15 @@ test('en vane som er tatt ut av bagen får ingen råd', () => {
   s = A.archiveHabit(s, 'a', D(10), 1);
   assert.equal(find(s, D(10), 'size'), undefined);
 });
+
+test('caddien tar aldri ut den siste dagen en vane har', () => {
+  const week = ['ff', 'ff', 'ff', '-f', 'ff', 'ff', 'ff'];
+  const s = play(withHabits(2), ...week, ...week, ...week, ...week);
+  s.habits.a.days = 1 << 3;
+  assert.equal(find(s, D(28), 'weekday'), undefined);
+});
+
+test('tolv gode hull på rad kan ha en bom som vannet tok igjen, og teksten tåler det', () => {
+  const s = play(withHabits(3), ...Array(12).fill('fff'));
+  assert.match(find(s, D(12), 'more').text, /^Tolv hull på rad med par eller bedre\./);
+});

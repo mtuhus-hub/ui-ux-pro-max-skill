@@ -179,3 +179,18 @@ test('utsikten sier hva par og dagens stilling gir', () => {
   assert.equal(o.par, 520);
   assert.equal(o.asIs, 530);
 });
+
+test('en ferdig spilt dag står på kortet selv om banen stenges samme kveld', () => {
+  const s = play(withHabits(3), 'fff');
+  s.closed = [{ from: START, to: null, t: 1 }];
+  assert.equal(dayResult(s, START).status, 'played');
+  assert.equal(position(s, addDays(START, 5)).hole, 2, 'og dagene etter er stengt');
+  assert.equal(handicap(s, addDays(START, 5)), 530);
+});
+
+test('en halv dag teller ikke når banen stenges', () => {
+  const s = play(withHabits(3), 'f--');
+  s.closed = [{ from: START, to: null, t: 1 }];
+  assert.equal(dayResult(s, START).status, 'closed');
+  assert.equal(handicap(s, addDays(START, 1)), 540);
+});

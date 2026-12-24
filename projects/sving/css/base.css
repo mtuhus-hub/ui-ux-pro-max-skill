@@ -93,7 +93,10 @@ button.row:active, a.row:active { background: var(--fill-2); }
 .tile.off { background: var(--fill); color: var(--text-2); }
 
 /* Buttons */
-.btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border-radius: 26px; font-weight: 600; background: var(--fill-2); color: var(--accent); transition: transform .18s var(--glide), opacity .18s; }
+.btn { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border-radius: 26px; font-weight: 600; background: var(--fill-2); color: var(--accent); transition: transform .18s var(--glide), opacity .18s; }
+/* A switch nobody sees, over a control that should be felt. */
+.feel { position: absolute; inset: 0; border-radius: inherit; }
+.feel input { position: absolute; width: 1px; height: 1px; margin: 0; visibility: hidden; }
 .btn.main { background: var(--accent); color: var(--on-accent); }
 .btn.wide { width: 100%; }
 .btn.small { min-height: 36px; padding: 0 15px; border-radius: 18px; font-size: 15px; line-height: 20px; }

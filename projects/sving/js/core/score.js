@@ -20,7 +20,8 @@ export function dayResult(state, key) {
   const misses = planned.length - hit.length;
   const eagle = water && planned.length >= 5 && !misses && !lay;
   const r = { key, planned: planned.length, done: hit.length, lay, misses, water, score: misses - (water ? 1 : 0) - (eagle ? 1 : 0) };
-  if (isClosed(state, key)) r.status = 'closed';
+  // Closing the course in the evening does not take away a hole that is already played out.
+  if (isClosed(state, key) && !(planned.length && !misses)) r.status = 'closed';
   else if (day.mull) r.status = 'mulligan';
   else if (!planned.length && !water) r.status = 'free';
   else if (!hit.length && !water) r.status = 'blank';

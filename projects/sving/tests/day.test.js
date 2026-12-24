@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardToSign, dayView, holeAfter, morning, nextUp, roundSummary } from '../js/core/day.js';
+import { cardToSign, dayView, holeAfter, morning, nextUp, roundSummary, roundsOn } from '../js/core/day.js';
 import * as A from '../js/core/actions.js';
 import { addDays } from '../js/core/dates.js';
 import { play, START, withHabits } from './helpers.js';
@@ -146,4 +146,13 @@ test('oppsummeringen teller mot par og finner det beste hullet', () => {
   assert.deepEqual([r.front, r.back], [2, null]);
   assert.equal(r.best.hole, 1);
   assert.deepEqual([r.from, r.to], [540, 520]);
+});
+
+test('banen som er valgt til i morgen, har ingen runde ennå', () => {
+  let s = play(withHabits(1), ...Array(18).fill('f'));
+  const kveld = addDays(START, 17);
+  s = { ...s, courses: ['furumo', 'ytterst'] };
+  assert.deepEqual(roundsOn(s, 'furumo', kveld), [0]);
+  assert.deepEqual(roundsOn(s, 'ytterst', kveld), []);
+  assert.deepEqual(roundsOn(s, 'ytterst', addDays(kveld, 1)), [1]);
 });

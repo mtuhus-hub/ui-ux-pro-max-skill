@@ -5,7 +5,7 @@ import * as A from '../core/actions.js';
 import { shortDate, WEEKDAYS } from '../core/dates.js';
 import { habitStats, lately, typicalTime } from '../core/stats.js';
 import { MAX_IN_BAG } from '../core/state.js';
-import { cleanCue, cueText, daysText, fullText } from '../core/words.js';
+import { cleanCue, cueText, daysText, fullText, lateText } from '../core/words.js';
 import { COLORS, freeColor, tile } from './colors.js';
 import { tap } from './haptics.js';
 import { HABIT_ICONS, Icon } from './icons.js';
@@ -38,7 +38,7 @@ export function HabitSheet({ id, onClose }) {
           ${time && html`<${Row} title="Vanligvis" value=${`rundt ${time}`} />`}
         </div>
       <//>
-      ${done && html`<div class="group"><${Row} tone="bad" title="Angre dagens slag" onClick=${() => { tap(); act((s, t) => A.unstrike(s, today, id, t)); leave(); }} /></div>`}`}
+      ${done && !A.isLocked(state, today) && html`<div class="group"><${Row} tone="bad" title="Angre dagens slag" onClick=${() => { tap(); act((s, t) => A.unstrike(s, today, id, t)); leave(); }} /></div>`}`}
     <//>`;
 }
 
@@ -56,20 +56,22 @@ const text = (value, change, placeholder, max = 120) => html`<input class="field
 let made = 0;
 export const newId = () => `h${Date.now().toString(36)}${(made++).toString(36)}`;
 
-// With onSave the habit is handed back instead of going straight in the bag.
-export function HabitEditor({ id, idea, onSave, onClose }) {
-  const { state, today, act } = useApp(), old = id ? state.habits[id] : null;
+// With onSave the habit is handed back instead of going straight in the bag. With now it joins today's
+// hole whatever the hour.
+export function HabitEditor({ id, idea, now, onSave, onClose }) {
+  const { state, today, hour, act } = useApp(), old = id ? state.habits[id] : null;
   const [h, set] = useState(() => old ?? { id: newId(), name: '', full: '', lay: '', cue: '', time: null, slot: 0, days: 127, icon: 'star', ...idea, color: freeColor(state.habits, idea?.color) });
   const put = (patch) => set((x) => ({ ...x, ...patch }));
   const wrong = A.problem(state, h), full = wrong?.full ?? [], ok = h.name.trim() && h.days && !wrong;
   const save = (leave) => {
     const done = { ...h, name: h.name.trim(), full: h.full.trim(), lay: h.lay.trim(), cue: cleanCue(h.cue), to: null };
-    if (onSave) onSave(done); else act((s, t) => A.saveHabit(s, done, today, t));
+    if (onSave) onSave(done); else act((s, t) => { const next = A.saveHabit(s, done, today, t, hour); return now ? A.addToday(next, today, done.id, t) : next; });
     tap();
     leave();
   };
   const why = wrong?.bag ? `Bagen er full. Det er plass til ${MAX_IN_BAG} køller, akkurat som i golf.`
     : full.length ? fullText(full) : !h.days ? 'Velg minst én dag.' : null;
+  const wait = !onSave && !now && A.late(state, h, today, hour);
 
   return html`
     <${Sheet} title=${old ? 'Endre vane' : 'Ny vane'} size="tall" onClose=${onClose}
@@ -83,7 +85,7 @@ export function HabitEditor({ id, idea, onSave, onClose }) {
           <label class="row two"><span>Legg opp</span>${text(h.lay, (v) => put({ lay: v }), 'Rundt kvartalet')}</label>
         </div>
       <//>
-      <${Section} title="Når" foot=${why ?? 'Heng den på noe du gjør uansett. Det virker bedre enn et klokkeslett.'}>
+      <${Section} title="Når" foot=${why ?? (wait ? lateText(wait, h, today) : 'Heng den på noe du gjør uansett. Det virker bedre enn et klokkeslett.')}>
         <div class="group">
           <label class="row two"><span>Etter</span>${text(h.cue, (v) => put({ cue: v }), 'første kaffe')}</label>
           <div class="row"><${Segmented} label="Tid på dagen" options=${PARTS} value=${h.slot} onChange=${(slot) => put({ slot })} /></div>
@@ -98,7 +100,7 @@ export function HabitEditor({ id, idea, onSave, onClose }) {
           <button type="button" aria-label=${name} aria-pressed=${h.color === c} style=${{ '--c': c === 'hvit' ? '#fff' : bg, '--l': trace }} onClick=${() => { tap(); put({ color: c }); }} />`)}</div>
       <//>
       <${Section} title="Symbol">
-        <div class="group glyphs">${HABIT_ICONS.map((name) => html`<button type="button" aria-label=${name} aria-pressed=${h.icon === name} onClick=${() => { tap(); put({ icon: name }); }}><${Icon} name=${name} size=${26} /></button>`)}</div>
+        <div class="group glyphs">${Object.entries(HABIT_ICONS).map(([name, label]) => html`<button type="button" aria-label=${label} aria-pressed=${h.icon === name} onClick=${() => { tap(); put({ icon: name }); }}><${Icon} name=${name} size=${26} /></button>`)}</div>
       <//>
       ${old && !old.to && html`
         <${Section} foot="Det du har slått, blir stående på kortene. Du kan hente den inn igjen når du vil.">

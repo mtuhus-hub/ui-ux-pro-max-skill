@@ -7,7 +7,7 @@ import { addDays, relDay, shortDate } from '../core/dates.js';
 import { eta, milestones, nextMilestone, parDays } from '../core/pace.js';
 import { fmtHcp, handicap, history, scoreName, TOP } from '../core/score.js';
 import { distribution, habitStats, lately, strikes, waterStats } from '../core/stats.js';
-import { around, cap, days as inDays } from '../core/words.js';
+import { around, cap, days as inDays, holesText } from '../core/words.js';
 import { DaySheet, WaterSheet } from './day-sheets.js';
 import { Dots, HabitEditor, HabitSheet, percent } from './habit.js';
 import { tap } from './haptics.js';
@@ -40,7 +40,7 @@ export function Form() {
             <${Row} lead=${html`<${Tile} icon=${h.icon} color=${h.color} />`} title=${h.name} value=${html`<span class="num">${percent(habitStats(state, h.id, today, 30).rate)}</span>`} onClick=${() => open(HabitSheet, { id: h.id })}
               sub=${html`<${Dots} list=${lately(state, h.id, today)} color=${h.color} />`} />`)}</div>
         <//>`}
-      ${played > 0 && html`<${Section} title="Resultater" foot=${`${cap(inDays(played)).replace(/ dag(er)?$/, '')} hull spilt.`}><${Spread} counts=${spread} /><//>`}
+      ${played > 0 && html`<${Section} title="Resultater" foot=${holesText(played)}><${Spread} counts=${spread} /><//>`}
       ${(water.carried > 0 || pure.measured > 0) && html`
         <${Section} title="Vann og treff" foot=${water.carried ? 'Fra du skrev det opp til du var over. Lavere er bedre.' : null}>
           <div class="group">
@@ -110,15 +110,15 @@ function Goal({ now, goal }) {
 // ---------- The caddie ----------
 
 function Tip({ tip }) {
-  const { today, act, open, go } = useApp(), a = tip.action;
-  const quiet = () => act((s, t) => A.dismissTip(s, tip.id, today, t));
+  const { today, hour, act, open, go } = useApp(), a = tip.action;
+  const quiet = () => act((s) => A.dismissTip(s, tip.id, today));
   const follow = () => {
     tap();
     if (a.kind === 'water') return open(WaterSheet, { id: a.id });
     if (a.kind === 'edit') return open(HabitEditor, { id: a.id });
     if (a.kind === 'add') return open(HabitEditor);
     if (a.kind === 'bag') return go('bag');
-    if (a.kind === 'patch') act((s, t) => A.saveHabit(s, { ...s.habits[a.id], ...a.patch }, today, t));
+    if (a.kind === 'patch') act((s, t) => A.saveHabit(s, { ...s.habits[a.id], ...a.patch }, today, t, hour));
     if (a.kind === 'first') act((s, t) => A.putFirst(s, a.id, today, t));
     quiet();
   };

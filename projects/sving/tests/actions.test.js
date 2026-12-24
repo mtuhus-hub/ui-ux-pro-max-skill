@@ -198,9 +198,9 @@ test('innstillinger og avviste råd huskes', () => {
   let s = A.setSettings(withHabits(1), { golf: 54, sound: false }, 7);
   assert.equal(s.settings.golf, 54);
   assert.equal(s.settings.haptics, true);
-  s = A.dismissTip(s, 'overload', START, 8);
+  s = A.dismissTip(s, 'overload', START);
   assert.equal(s.settings.tips.overload, START);
-  assert.equal(s.settings.t, 8);
+  assert.equal(s.settings.golf, 54);
 });
 
 test('en vane kan settes først i sin del av dagen', () => {
@@ -227,4 +227,62 @@ test('første dag har alltid minst ett slag', () => {
   assert.deepEqual(late.days[START].plan, ['y']);
   const other = A.begin(withHabits(0), { golf: null, why: null, habits: [idea('x', { days: 2 })] }, START, 9, 9);
   assert.deepEqual(other.days[START].plan, ['x']);
+});
+
+test('et levert kort rører seg ikke når bagen endres, eller når noe legges til', () => {
+  let s = A.open(play(withHabits(3), 'fff'), START, 1);
+  s = A.signCard(s, 0, [[0, 0, 1, 1]], START, 50);
+  const ny = A.saveHabit(s, { id: 'n', name: 'Ny', slot: 0, days: 127, color: 'blue', icon: 'golf' }, START, 60);
+  assert.ok(ny.habits.n, 'vanen ligger i bagen');
+  assert.deepEqual(ny.days[START].plan, ['a', 'b', 'c']);
+  assert.deepEqual(A.archiveHabit(s, 'a', START, 60).days[START].plan, ['a', 'b', 'c']);
+  s.habits.x = { ...s.habits.a, id: 'x', days: 0 };
+  assert.equal(A.addToday(s, START, 'x', 60), s);
+});
+
+test('når dagens hull er spilt, begynner en ny vane i morgen', () => {
+  const s = A.saveHabit(A.open(play(withHabits(2), 'ff'), START, 1), { id: 'n', name: 'Ny', slot: 2, days: 127, color: 'blue', icon: 'golf' }, START, 9);
+  assert.deepEqual(s.days[START].plan, ['a', 'b']);
+  assert.deepEqual(A.open(s, D(1), 10).days[D(1)].plan, ['a', 'b', 'n']);
+});
+
+test('en ny morgenvane lagt inn på kvelden begynner i morgen, en kveldsvane begynner nå', () => {
+  const s = A.open(withHabits(1), START, 1), ny = (id, slot) => ({ id, name: id, slot, days: 127, color: 'blue', icon: 'golf' });
+  assert.equal(A.late(s, ny('m', 0), START, 20), 'over');
+  assert.deepEqual(A.saveHabit(s, ny('m', 0), START, 9, 20).days[START].plan, ['a']);
+  assert.equal(A.late(s, ny('k', 2), START, 20), null);
+  assert.deepEqual(A.saveHabit(s, ny('k', 2), START, 9, 20).days[START].plan, ['a', 'k']);
+});
+
+test('en vane som alt er på dagens hull blir der når den endres sent på dagen', () => {
+  const s = A.open(withHabits(2), START, 1), endret = { ...s.habits.a, name: 'Nytt navn' };
+  assert.equal(A.late(s, endret, START, 21), null);
+  assert.deepEqual(A.saveHabit(s, endret, START, 9, 21).days[START].plan, ['a', 'b']);
+});
+
+test('en vane som hentes inn igjen for sent på dagen, begynner også i morgen', () => {
+  const s = A.archiveHabit(A.open(withHabits(2), START, 1), 'a', START, 2);
+  assert.deepEqual(A.restoreHabit(s, 'a', START, 3, 21).days[START].plan, ['b']);
+  assert.deepEqual(A.restoreHabit(s, 'a', START, 3, 8).days[START].plan, ['a', 'b']);
+});
+
+test('uten plass i dagens plan sier appen hvorfor vanen venter', () => {
+  const s = A.open(play(withHabits(2), 'ff'), START, 1);
+  assert.equal(A.late(s, { id: 'n', slot: 2, days: 127 }, START, 8), 'played');
+  assert.equal(A.late(s, { id: 'n', slot: 2, days: 2 }, START, 8), null, 'den gjelder ikke i dag uansett');
+});
+
+test('en rettelse får tidspunktet den ble gjort, og beholder treffet', () => {
+  let s = A.strike(withHabits(2), START, 'a', { v: 'f', q: 0.9 }, 100);
+  s = A.correct(s, START, 'a', 'l', 5000);
+  assert.deepEqual(s.days[START].done.a, { v: 'l', q: 0.9, at: 5000 });
+  assert.equal(A.correct(s, START, 'a', '-', 6000).days[START].done.a, undefined);
+});
+
+test('å ha sett morgenen endrer ikke når innstillingene sist ble endret', () => {
+  const s = A.setSettings(withHabits(1), { golf: 120 }, 40), sett = A.markSeen(s, D(1)), avvist = A.dismissTip(s, 'x', D(1));
+  assert.equal(sett.settings.seen, D(1));
+  assert.equal(sett.settings.t, 40);
+  assert.equal(A.markSeen(sett, D(1)), sett);
+  assert.equal(avvist.settings.t, 40);
 });

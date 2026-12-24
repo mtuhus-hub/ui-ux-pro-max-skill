@@ -110,3 +110,22 @@ test('dokumenter uten hoveddelen er ikke noe å stole på', () => {
   assert.equal(fromDocs(rest), null);
   assert.equal(fromDocs({ main, bag: { ...rest.bag, gen: 4 } }), null);
 });
+
+test('bom rettet tilbake til slått på en tidligere dag overlever fletting', () => {
+  const base = A.strike(withHabits(2), START, 'a', { v: 'f' }, 100), i2 = addDays(START, 1);
+  assert.ok(i2);
+  const bom = A.correct(base, START, 'a', '-', 200), igjen = A.correct(bom, START, 'a', 'f', 300);
+  assert.ok(merge(igjen, bom).days[START].done.a);
+  assert.ok(merge(bom, igjen).days[START].done.a);
+});
+
+test('en enhet som har ligget ubrukt, tar ikke med seg gamle innstillinger når den åpnes', () => {
+  const base = A.setSettings(withHabits(1), { golf: 180 }, 10);
+  const phone = A.setSettings(base, { golf: 120, look: 'dark' }, 500);
+  const old = A.markSeen(base, addDays(START, 9));
+  for (const m of [merge(phone, old), merge(old, phone)]) {
+    assert.equal(m.settings.golf, 120);
+    assert.equal(m.settings.look, 'dark');
+    assert.equal(m.settings.seen, addDays(START, 9), 'og morgenen er sett på begge');
+  }
+});

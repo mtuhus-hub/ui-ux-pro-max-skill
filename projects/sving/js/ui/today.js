@@ -17,7 +17,7 @@ import { AddToday, DaySheet, WaterSheet, WINDS, WindSheet } from './day-sheets.j
 import { HabitSheet } from './habit.js';
 import { tap } from './haptics.js';
 import { Icon } from './icons.js';
-import { Btn, HoleMap, Menu, Row, Section, Slip, Tile, useApp } from './kit.js';
+import { Btn, Feel, HoleMap, Menu, Row, Section, Slip, Tile, useApp } from './kit.js';
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -34,8 +34,8 @@ export function Today() {
   const page = useRef(null), turn = useRef(0);
   const [picked, pick] = useState(null), [small, setSmall] = useState(null), [call, setCall] = useState(null), [busy, setBusy] = useState(false), [held, hold] = useState(null);
 
-  const nth = view.index + 1, off = ['closed', 'mulligan'].includes(view.result.status), finished = view.complete && !off && !busy;
-  const isLeft = (id) => (id === 'water' ? view.water && !view.water.done : view.planned.includes(id) && !view.strokes.some((s) => s.id === id));
+  const nth = view.index + 1, locked = A.isLocked(state, today), off = ['closed', 'mulligan'].includes(view.result.status), finished = view.complete && !off && !busy;
+  const isLeft = (id) => (id === 'water' ? view.water && !view.water.done && !locked : view.planned.includes(id) && !view.strokes.some((s) => s.id === id));
   const up = held ?? (picked && isLeft(picked) ? picked : nextUp(state, today, hour));
   const choose = (id) => { tap(); pick(id); setSmall(null); page.current.scrollTo({ top: 0, behavior: 'smooth' }); };
 
@@ -89,7 +89,7 @@ export function Today() {
                 </section>
                 <${Intro} nth=${nth} view=${view} />
                 ${rest.length > 0 && html`<div class="group">${rest.map((id) => html`<${Stroke} key=${id} h=${state.habits[id]} done=${view.strokes.find((s) => s.id === id)} onPick=${() => choose(id)} />`)}</div>`}`}
-        ${!off && up !== 'water' && html`<${Water} view=${view} nth=${nth} onPick=${() => choose('water')} />`}
+        ${!off && up !== 'water' && html`<${Water} view=${view} nth=${nth} onPick=${!locked && (() => choose('water'))} />`}
         ${!off && !finished && left > 0 && html`<${Stakes} water=${waterOpen} />`}
         ${finished && html`<${After} view=${view} />`}
       </div>
@@ -129,15 +129,15 @@ function Hero({ view, hole, finished, hcp, call, onUndo }) {
 }
 
 function DayMenu({ from, view, onClose }) {
-  const { state, today, act, open } = useApp(), free = A.mulligansLeft(state, today), mull = state.days[today]?.mull, shut = view.result.status === 'closed';
+  const { state, today, act, open } = useApp(), free = A.mulligansLeft(state, today), mull = state.days[today]?.mull, shut = view.result.status === 'closed', closed = A.closedSince(state, today), locked = A.isLocked(state, today);
   const yesterday = Object.keys(state.days).filter((k) => k < today && k >= state.start).sort().at(-1);
   const item = (title, icon, onClick, disabled) => html`<button class="row" disabled=${disabled} onClick=${onClick}><span class="grow">${title}</span><${Icon} name=${icon} size=${20} /></button>`;
   return html`<${Menu} from=${from} onClose=${onClose}>
     ${item(view.wind == null ? 'Meld vind' : `Vind: ${WINDS[view.wind].name.toLowerCase()}`, 'wind', () => open(WindSheet), shut)}
-    ${item('Legg til et slag i dag', 'plus', () => open(AddToday), shut || view.planned.length >= MAX_PER_DAY)}
+    ${item('Legg til et slag i dag', 'plus', () => open(AddToday), shut || locked || view.planned.length >= MAX_PER_DAY)}
     ${yesterday && item('Rett gårsdagens kort', 'pencil-simple', () => open(DaySheet, { day: yesterday }), A.isLocked(state, yesterday))}
-    ${item(mull ? 'Ta tilbake mulliganen' : `Ta mulligan (${free} igjen)`, 'arrow-clockwise', () => act((s, t) => A.toggleMulligan(s, today, t)), !mull && free < 1)}
-    ${item(shut ? 'Åpne banen' : 'Steng banen', shut ? 'play' : 'pause', () => act((s, t) => (shut ? A.openCourse(s, today, t) : A.closeCourse(s, today, t))))}
+    ${item(mull ? 'Ta tilbake mulliganen' : `Ta mulligan (${free} igjen)`, 'arrow-clockwise', () => act((s, t) => A.toggleMulligan(s, today, t)), locked || (!mull && free < 1))}
+    ${item(closed ? 'Åpne banen' : 'Steng banen', closed ? 'play' : 'pause', () => act((s, t) => (closed ? A.openCourse(s, today, t) : A.closeCourse(s, today, t))))}
   <//>`;
 }
 
@@ -159,7 +159,7 @@ function Next({ id, view, tone, gone, small, teach, onSmall, onSwing }) {
         </button>
         <p class="next-text" key=${what}>${what}</p>
         ${teach ? html`<p class="t-foot dim">Hold ballen inne. Slipp når ringen lukkes.</p>`
-          : h?.lay ? html`<button class="chip" aria-pressed=${!!lay} onClick=${() => { tap(); onSmall(!small); }}>Legg opp</button>`
+          : h?.lay ? html`<button class="chip" aria-pressed=${!!lay} onClick=${() => { tap(); onSmall(!small); }}>Legg opp<${Feel} /></button>`
             : age >= 3 && html`<button class="chip" onClick=${() => open(WaterSheet, { id: w.id })}>Ta fridropp</button>`}
       </div>
       <${SwingBall} color=${w ? WATER.trace : trace(h.color)} tone=${tone} label=${`${w ? `Slå over vannet: ${w.text}` : `Slå ${h.name}`}. Hold inne, og slipp når ringen lukkes.`} onStrike=${onSwing} />
@@ -175,12 +175,13 @@ function Stroke({ h, done, onPick }) {
 
 function Water({ view, nth, onPick }) {
   const { state, today, open } = useApp(), w = view.water, age = w && A.waterAge(w, today);
+  const next = Object.values(state.waters).find((x) => !x.done && !x.dropped && x.since > today);
+  if (!w && next) return html`<div class="group"><${Row} lead=${html`<${Tile} icon="waves" bg=${WATER.tile} />`} title=${next.text} sub="Vannhinder i morgen" chev onClick=${() => open(WaterSheet, { id: next.id })} /></div>`;
   if (!w) return nth < 3 ? null : html`
     <div class="group"><${Row} lead=${html`<${Tile} icon="waves" bg=${WATER.tile} />`} title="Legg inn et vannhinder" sub="Det du helst vil utsette" onClick=${() => open(WaterSheet)}><${Icon} name="plus" size=${18} style=${{ color: 'var(--accent)' }} /><//></div>`;
-  const next = Object.values(state.waters).find((x) => !x.done && !x.dropped && x.since > today);
   return html`
     <div class="group">
-      <${Row} lead=${html`<${Tile} icon="waves" bg=${WATER.tile} />`} title=${w.text} sub=${w.done ? `Over vannet ${clock(w.t)}` : age === 1 ? 'Vannhinder' : `Vannhinder, dag ${age}`} onClick=${w.done ? () => open(WaterSheet, { id: w.id }) : onPick}>
+      <${Row} lead=${html`<${Tile} icon="waves" bg=${WATER.tile} />`} title=${w.text} sub=${w.done ? `Over vannet ${clock(w.t)}` : age === 1 ? 'Vannhinder' : `Vannhinder, dag ${age}`} onClick=${w.done || !onPick ? () => open(WaterSheet, { id: w.id }) : onPick}>
         ${w.done ? html`<${Tick} color=${WATER.tile} />` : html`<span class="ghost" style=${{ '--c': WATER.tile }} />`}<//>
       ${w.done && html`<${Row} title=${next ? `I morgen: ${next.text}` : 'Legg inn et for i morgen'} tone=${next ? '' : 'act'} chev=${!!next} onClick=${() => open(WaterSheet, next ? { id: next.id } : {})} />`}
     </div>`;
@@ -200,7 +201,7 @@ function Intro({ nth, view }) {
   const { state, today, act, open } = useApp();
   const it = INTROS.find((i) => i.hole <= nth && !state.settings.tips[`intro:${i.id}`]);
   if (!it || view.strokes.length || (it.id === 'water' && view.water) || (it.id === 'wind' && view.wind != null)) return null;
-  const away = () => act((s, t) => A.dismissTip(s, `intro:${it.id}`, today, t));
+  const away = () => act((s) => A.dismissTip(s, `intro:${it.id}`, today));
   return html`
     <section class="group intro">
       <${Tile} icon=${it.icon} bg="var(--accent)" />
@@ -230,9 +231,12 @@ function Finished({ view }) {
 }
 
 function After({ view }) {
-  const { state } = useApp(), after = holeAfter(state, view), next = after && holeOf({ ...view, ...after });
+  const { state, today, act } = useApp(), after = holeAfter(state, view), next = after && holeOf({ ...view, ...after }), closed = A.closedSince(state, today);
   return html`
-    ${next && html`
+    ${closed ? html`
+      <${Section} title="I morgen"><div class="group">
+        <${Row} lead=${html`<${Tile} icon="pause" color="oransje" />`} title="Banen er stengt" sub="Handicapet står stille til du åpner." />
+        <${Row} tone="act" title="Åpne banen" onClick=${() => { tap(); act((s, t) => A.openCourse(s, today, t)); }} /></div><//>` : next && html`
       <${Section} title="I morgen">
         <div class="group teaser">
           <div class="teaser-map"><${HoleMap} course=${after.course} n=${after.hole} par=${view.par} ratio=${0.8} /></div>

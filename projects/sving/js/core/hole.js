@@ -331,3 +331,6 @@ function catmull(a, b, c, d, t) {
   const f = (i) => 0.5 * (2 * b[i] + (c[i] - a[i]) * t + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t * t + (3 * b[i] - a[i] - 3 * c[i] + d[i]) * t * t * t);
   return [f(0), f(1)];
 }
+
+// The hole a day is played on, as dayView in js/core/day.js describes it.
+export const holeOf = (view) => makeHole(view.course ?? 'furumo', view.hole, view.par);

@@ -3,6 +3,9 @@ import { MAX_PER_DAY } from './state.js';
 
 const onDay = (h, key) => (h.days >> weekday(key)) & 1 && h.from <= key && (!h.to || key < h.to);
 
+// Morning, day or evening. The night belongs to the evening before.
+export const slotOf = (hour) => (hour >= 4 && hour < 11 ? 0 : hour >= 11 && hour < 17 ? 1 : 2);
+
 export const byOrder = (a, b) => a.slot - b.slot || a.order - b.order;
 
 // The habits a date calls for, as the bag looks now.

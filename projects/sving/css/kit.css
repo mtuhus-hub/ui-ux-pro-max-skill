@@ -46,7 +46,8 @@ textarea.field { resize: none; padding: 11px 0; field-sizing: content; }
 .wheel { position: relative; height: 100%; overflow: hidden scroll; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; padding: 84px 0; min-width: 74px; text-align: right; -webkit-mask: linear-gradient(transparent, #000 42%, #000 58%, transparent); mask: linear-gradient(transparent, #000 42%, #000 58%, transparent); }
 .wheel::-webkit-scrollbar { display: none; }
 .wheel + .wheel { text-align: left; min-width: 64px; }
-.wheel div { height: 42px; line-height: 42px; scroll-snap-align: center; padding: 0 3px; }
+.wheel div { height: 42px; line-height: 42px; scroll-snap-align: center; padding: 0 1px 0 20px; }
+.wheel + .wheel div { padding: 0 20px 0 0; }
 
 /* Score mark, drawn the way it is on a real card */
 .mark { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--s, 30px); height: var(--s, 30px); font: 600 calc(var(--s, 30px) * .54) / 1 var(--round); font-variant-numeric: tabular-nums; }
@@ -56,6 +57,11 @@ textarea.field { resize: none; padding: 11px 0; field-sizing: content; }
 .mark.over::before { border-radius: 3px; }
 .mark.deep::after { content: ''; inset: 3.5px; border-width: 1px; }
 .mark.under.deep::after { border-radius: 50%; }
+
+/* One square of the card */
+.slip { flex: none; display: grid; justify-items: center; width: 62px; border-radius: 13px; overflow: clip; background: var(--inset); box-shadow: inset 0 0 0 .5px var(--line); }
+.slip b { width: 100%; text-align: center; font-size: 13px; line-height: 21px; font-weight: 700; background: var(--accent); color: var(--on-accent); }
+.slip .mark { margin: 6px 0 7px; }
 
 /* A menu that opens from its button */
 .menu { position: fixed; inset: auto; margin: 0; padding: 6px 0; border: 0; color: var(--text); min-width: 250px; max-width: 300px; border-radius: 26px; transform-origin: var(--ox, 100%) 0; animation: menu .32s var(--spring); overflow: clip; }

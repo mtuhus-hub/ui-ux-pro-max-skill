@@ -1,0 +1,113 @@
+// The frame around everything: which page, which sheets, and what a new day brings.
+
+import { html, useCallback, useEffect, useMemo, useRef, useState } from '../../vendor/preact.js';
+import * as A from '../core/actions.js';
+import { courseById } from '../core/courses.js';
+import { dayKey } from '../core/dates.js';
+import { cardToSign, morning } from '../core/day.js';
+import { position } from '../core/score.js';
+import { Bag } from './bag.js';
+import { Course } from './course.js';
+import { Form } from './form.js';
+import { setHaptics, tap } from './haptics.js';
+import { Icon } from './icons.js';
+import { App } from './kit.js';
+import { inViewer, setLook, useNow } from './platform.js';
+import { MorningSheet, NextCourse, SignSheet } from './sheets.js';
+import { setSound, wakeSound } from './sound.js';
+import { Start } from './start.js';
+import { Today } from './today.js';
+
+const TABS = [
+  { id: 'today', label: 'I dag', icon: 'golf', page: Today },
+  { id: 'course', label: 'Bane', icon: 'flag-pennant', page: Course },
+  { id: 'form', label: 'Form', icon: 'chart-line-down', page: Form },
+  { id: 'bag', label: 'Bag', icon: 'backpack', page: Bag },
+];
+let count = 0;
+
+export function Root({ store, waiting }) {
+  const [state, setState] = useState(store.get), [, sync] = useState(store.status), now = useNow();
+  const today = dayKey(now, state.settings.dayStart), hour = now.getHours() + now.getMinutes() / 60;
+  const [tab, setTab] = useState('today'), [sheets, setSheets] = useState([]), [scene, setScene] = useState(null);
+  const canvas = useRef(null), fly = useRef(false), begun = Object.keys(state.habits).length > 0;
+
+  useEffect(() => store.subscribe((s) => { setState(s); sync(store.status); }), []);
+  useEffect(() => {
+    let on = true;
+    import('./scene.js').then(({ Scene }) => { if (on) setScene(new Scene(canvas.current)); });
+    return () => { on = false; };
+  }, []);
+
+  const { sound, haptics, look } = state.settings;
+  useEffect(() => { setSound(sound); setHaptics(haptics); setLook(look); }, [sound, haptics, look]);
+
+  const open = useCallback((View, props) => setSheets((all) => [...all, { key: ++count, View, props }]), []);
+  const shut = (key) => setSheets((all) => all.filter((s) => s.key !== key));
+  const act = useCallback((fn) => store.update((s) => fn(s, Date.now())), []);
+  const go = (id) => {
+    if (id !== tab) { setTab(id); return; }
+    document.querySelector('.page')?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // ---------- A new day ----------
+
+  // Where the next hole is, once the last card is handled.
+  const onward = () => {
+    const s = store.get(), due = cardToSign(s, today), at = position(s, today);
+    if (due != null && !s.courses[due + 1]) open(SignSheet, { round: due, done: () => choose(due + 1) });
+    else if (!s.courses[at.round]) choose(at.round);
+    else { fly.current = true; setTab('today'); scene?.stage.flyover(); }
+  };
+  const choose = (round) => { if (!store.get().courses[round]) open(NextCourse, { round, done: () => { fly.current = true; } }); };
+
+  useEffect(() => {
+    if (!begun) return;
+    store.update((s) => A.open(s, today));
+    const s = store.get(), report = morning(s, today);
+    if (s.settings.seen !== today) act((x, t) => A.setSettings(x, { seen: today }, t));
+    if (report) open(MorningSheet, { report, card: cardToSign(s, today), onward });
+    else if (s.settings.seen !== today || !s.courses[position(s, today).round]) onward();
+  }, [begun, today]);
+
+  // ---------- The scene ----------
+
+  useEffect(() => { scene?.light(hour); }, [scene, Math.round(hour * 4)]);
+  useEffect(() => { if (scene) scene.lift = begun ? 0 : 0.2; }, [scene, begun]);
+  useEffect(() => {
+    if (!scene) return;
+    const live = () => { scene.live = !document.hidden && !sheets.length && (!begun || tab === 'today'); };
+    live();
+    document.addEventListener('visibilitychange', live);
+    return () => document.removeEventListener('visibilitychange', live);
+  }, [scene, tab, sheets.length > 0, begun]);
+
+  const app = {
+    state, store, today, hour, scene, tab, open, act, go, inViewer,
+    closeAll: () => setSheets([]),
+    arrive: () => { const f = fly.current; fly.current = false; return f; },
+    sign: (round) => open(SignSheet, { round, done: () => { if (store.get().signed[round]) choose(round + 1); } }),
+  };
+  const Now = TABS.find((t) => t.id === tab).page, at = useMemo(() => position(state, today), [state, today]), accent = courseById(at.course).accent;
+
+  return html`
+    <${App.Provider} value=${app}>
+      <div class=${`app ${begun ? '' : 'starting'}`} style=${{ '--accent-l': accent[0], '--accent-d': accent[1] }}>
+        <div class="scene" hidden=${begun && tab !== 'today'}><canvas ref=${canvas} aria-hidden="true" /></div>
+        ${begun ? html`<${Now} key=${tab} />` : waiting ? html`<${Waiting} />` : html`<${Start} />`}
+        ${begun && html`<div class="fade" />
+          <nav class="tabs glass" role="tablist" aria-label="Sider">
+            <span class="pill" style=${{ transform: `translateX(${TABS.findIndex((t) => t.id === tab) * 100}%)` }} />
+            ${TABS.map((t) => html`<button role="tab" aria-selected=${t.id === tab} onClick=${() => { wakeSound(); tap(); go(t.id); }}><${Icon} name=${t.icon} size=${25} />${t.label}</button>`)}
+          </nav>`}
+        ${sheets.map(({ key, View, props }) => html`<${View} key=${key} ...${props} onClose=${() => shut(key)} />`)}
+      </div>
+    <//>`;
+}
+
+// While the cloud is asked whether this player has been here before.
+function Waiting() {
+  const [slow, set] = useState(false);
+  useEffect(() => { const t = setTimeout(set, 2200, true); return () => clearTimeout(t); }, []);
+  return html`<p class=${`waiting ${slow ? 'on' : ''}`} role="status">Henter kortet ditt</p>`;
+}

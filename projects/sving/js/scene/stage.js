@@ -17,6 +17,8 @@ const RAD = Math.PI / 180;
 const inOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const nextFrame = () => new Promise((done) => setTimeout(done, 0));
 const WIND = [0.12, 0.5, 1.25];
+const TILT = 0.46; // how far above the hole the camera goes at the end of the day, for each metre away
+const BRIGHT = 0.95, FAINT = 0.12; // the lines in the air: when they are the point, and when they are not
 
 export class Stage {
   constructor(canvas, { reduced = false } = {}) {
@@ -182,6 +184,8 @@ export class Stage {
     const c = this.camera;
     c.aspect = w / h;
     c.fov = clamp((2 * Math.atan(Math.tan(18.5 * RAD) / c.aspect)) / RAD, 37, 58);
+    // When something covers the bottom of the picture, everything moves up by that share.
+    if (this.lift) c.setViewOffset(w, h, 0, h * this.lift, w, h); else c.clearViewOffset();
     c.updateProjectionMatrix();
     this.pixel.value = (2 * Math.tan((c.fov * RAD) / 2)) / h;
   }
@@ -218,7 +222,7 @@ export class Stage {
     const mx = pin.x * 0.52, mz = pin.z * 0.52, far = this.fit(mx, mz, Math.atan2(pin.z, pin.x) + Math.PI + side * 0.42);
     out.t.set(mx, 1.6 + hole.rise * 0.5, mz);
     out.p.set(mx + Math.cos(a) * far, 0, mz + Math.sin(a) * far);
-    out.p.y = Math.max(far * 0.36 + 2, hole.height(out.p.x, out.p.z) + 3);
+    out.p.y = Math.max(far * TILT + 2, hole.height(out.p.x, out.p.z) + 3);
     return out;
   }
 
@@ -229,7 +233,7 @@ export class Stage {
     const cam = this.camera.clone(), v = new Vector3(), { flag, rise } = this.hole;
     let far = this.hole.length * 0.5;
     for (; far < 130; far += 1.5) {
-      cam.position.set(mx + Math.cos(a) * far, far * 0.36 + 2, mz + Math.sin(a) * far);
+      cam.position.set(mx + Math.cos(a) * far, far * TILT + 2, mz + Math.sin(a) * far);
       cam.lookAt(mx, 1.6 + rise * 0.5, mz);
       cam.updateMatrixWorld();
       const out = [[0, 0, 0], [flag.x, rise + 3, flag.z]].some(([x, y, z]) => { v.set(x, y, z).project(cam); return Math.abs(v.x) > 0.74 || v.y < -0.72 || v.y > 0.42; });
@@ -323,7 +327,11 @@ export class Stage {
 
   cut(pose) { this.pos.copy(pose.p); this.look.copy(pose.t); }
 
-  snap() { this.cut(this.mode === 'overview' ? this.overview() : this.address(Math.min(this.strokes.length, this.total))); }
+  snap() {
+    const all = this.mode === 'overview';
+    this.cut(all ? this.overview() : this.address(Math.min(this.strokes.length, this.total)));
+    for (const t of this.tracers) t.u.uAlpha.value = all ? BRIGHT : FAINT;
+  }
 
   // From the flag, backwards over the hole, down to the ball.
   flyover() {
@@ -393,16 +401,16 @@ export class Stage {
   async reveal() {
     const mine = this.begin();
     this.ball.visible = this.blot.visible = false;
-    if (this.reduced) return this.rest('overview');
-    const from = { p: this.pos.clone(), t: this.look.clone() }, to = this.overview(), n = this.tracers.length;
+    if (this.reduced) { this.rest('overview'); this.snap(); return; }
+    const from = { p: this.pos.clone(), t: this.look.clone() }, to = this.overview(), n = this.tracers.length, was = this.tracers.map((t) => t.u.uAlpha.value);
     this.mode = 'job';
     await this.run(2.6 + n * 0.22, (u, s) => {
       const e = inOut(clamp(s / 2.2));
       this.pos.lerpVectors(from.p, to.p, e);
       this.look.lerpVectors(from.t, to.t, e);
-      this.tracers.forEach((t, i) => { const p = clamp((s - 1.1 - i * 0.24) / 0.8); t.u.uHead.value = s < 1 ? 1 : inOut(p); t.u.uLive.value = s >= 1 && p < 1 ? 1 : 0; t.u.uAlpha.value = 0.95 * (s < 1 ? 1 - s : 1); });
+      this.tracers.forEach((t, i) => { const p = clamp((s - 1.1 - i * 0.24) / 0.8); t.u.uHead.value = s < 1 ? 1 : inOut(p); t.u.uLive.value = s >= 1 && p < 1 ? 1 : 0; t.u.uAlpha.value = s < 1 ? was[i] * (1 - s) : BRIGHT; });
     }, { skippable: true });
-    this.tracers.forEach((t) => { t.u.uHead.value = 1; t.u.uLive.value = 0; t.u.uAlpha.value = 0.95; });
+    this.tracers.forEach((t) => { t.u.uHead.value = 1; t.u.uLive.value = 0; t.u.uAlpha.value = BRIGHT; });
     if (mine()) this.rest('overview');
   }
 
@@ -456,6 +464,8 @@ export class Stage {
       if (this.mode === 'address') { g.p.x += Math.sin(t * 0.31) * 0.09; g.p.y += Math.sin(t * 0.43) * 0.035; }
       const k = 1 - Math.exp(-dt * 3.2);
       this.pos.lerp(g.p, k); this.look.lerp(g.t, k);
+      // The strokes already made step back while you look at the next one.
+      if (this.mode === 'address') for (const tr of this.tracers) tr.u.uAlpha.value += (FAINT - tr.u.uAlpha.value) * k * 0.7;
     }
     this.yaw += (this.yawGoal - this.yaw) * (1 - Math.exp(-dt * (this.held ? 14 : 4)));
 

@@ -1,0 +1,107 @@
+// One habit: how it is going, and the form where it is made or changed.
+
+import { html, useState } from '../../vendor/preact.js';
+import * as A from '../core/actions.js';
+import { shortDate, WEEKDAYS } from '../core/dates.js';
+import { habitStats, lately, typicalTime } from '../core/stats.js';
+import { MAX_IN_BAG } from '../core/state.js';
+import { cleanCue, cueText, daysText } from '../core/words.js';
+import { COLORS, freeColor, tile } from './colors.js';
+import { tap } from './haptics.js';
+import { HABIT_ICONS, Icon } from './icons.js';
+import { Btn, Row, Section, Segmented, Sheet, Switch, Tile, useApp } from './kit.js';
+
+const WORDS = { f: 'slått', l: 'lagt opp', '-': 'bom' };
+
+// The last strokes, newest to the right: filled for the whole one, half for the small one, open for a miss.
+export const Dots = ({ list, color, size = 11 }) => html`
+  <span class="dots" style=${{ '--c': tile(color), '--d': `${size}px` }} role="img" aria-label=${`De siste ${list.length}: ${list.map((r) => WORDS[r.v]).join(', ')}`}>${list.map((r) => html`<i class=${r.v === 'f' ? 'full' : r.v === 'l' ? 'lay' : ''} />`)}</span>`;
+
+export const percent = (x) => (x == null ? '–' : `${Math.round(x * 100)} %`);
+
+export function HabitSheet({ id, onClose }) {
+  const { state, today, act, open } = useApp(), h = state.habits[id], done = state.days[today]?.done?.[id];
+  const all = habitStats(state, id, today), month = habitStats(state, id, today, 30), last = lately(state, id, today, 28), time = typicalTime(state, id);
+  return html`
+    <${Sheet} title=${h.name} onClose=${onClose} right=${(leave) => html`<${Btn} small onClick=${() => leave(() => open(HabitEditor, { id }))}>Endre<//>`}>${(leave) => html`
+      <section class="habit-head">
+        <${Tile} icon=${h.icon} color=${h.color} size=${64} />
+        <p class="t-3 balance">${h.full || h.name}</p>
+        <p class="dim">${daysText(h.days)}. ${cueText(h)}.</p>
+      </section>
+      ${h.lay && html`<div class="group"><${Row} title="Legg opp" value=${h.lay} /></div>`}
+      <${Section} title="Slagene" foot=${last.length ? 'Fylt er slått, halv er lagt opp, tom er bom. De nyeste ligger til høyre.' : null}>
+        <div class="group">
+          ${last.length > 0 && html`<div class="row"><${Dots} list=${last} color=${h.color} size=${13} /></div>`}
+          <${Row} title="Siste 30 dager" value=${month.planned ? `${month.done} av ${month.planned}` : 'Ikke slått ennå'} />
+          <${Row} title="I alt" value=${all.planned ? `${all.done} av ${all.planned}` : `I bagen siden ${shortDate(h.from)}`} />
+          ${time && html`<${Row} title="Vanligvis" value=${`rundt ${time}`} />`}
+        </div>
+      <//>
+      ${done && html`<div class="group"><${Row} tone="bad" title="Angre dagens slag" onClick=${() => { tap(); act((s, t) => A.unstrike(s, today, id, t)); leave(); }} /></div>`}`}
+    <//>`;
+}
+
+// ---------- The form ----------
+
+const PARTS = ['Morgen', 'Dag', 'Kveld'].map((label, value) => ({ label, value }));
+const LETTERS = ['M', 'T', 'O', 'T', 'F', 'L', 'S'];
+
+export const DayPicker = ({ days, onChange, label = 'Dager' }) => html`
+  <div class="daypick" role="group" aria-label=${label}>${LETTERS.map((l, d) => html`
+    <button type="button" aria-label=${WEEKDAYS[d]} aria-pressed=${!!((days >> d) & 1)} onClick=${() => { tap(); onChange(days ^ (1 << d)); }}>${l}</button>`)}</div>`;
+
+const text = (value, change, placeholder, max = 120) => html`<input class="field" type="text" enterkeyhint="done" maxlength=${max} placeholder=${placeholder} aria-label=${placeholder} value=${value} onInput=${(e) => change(e.currentTarget.value)} onKeyDown=${(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />`;
+
+let made = 0;
+export const newId = () => `h${Date.now().toString(36)}${(made++).toString(36)}`;
+
+// With onSave the habit is handed back instead of going straight in the bag.
+export function HabitEditor({ id, idea, onSave, onClose }) {
+  const { state, today, act } = useApp(), old = id ? state.habits[id] : null;
+  const [h, set] = useState(() => old ?? { id: newId(), name: '', full: '', lay: '', cue: '', time: null, slot: 0, days: 127, icon: 'star', color: freeColor(state.habits), ...idea });
+  const put = (patch) => set((x) => ({ ...x, ...patch }));
+  const wrong = A.problem(state, h), full = wrong?.full ?? [], ok = h.name.trim() && h.days && !wrong;
+  const save = (leave) => {
+    const done = { ...h, name: h.name.trim(), full: h.full.trim(), lay: h.lay.trim(), cue: cleanCue(h.cue), to: null };
+    if (onSave) onSave(done); else act((s, t) => A.saveHabit(s, done, today, t));
+    tap();
+    leave();
+  };
+  const why = wrong?.bag ? `Bagen er full. Det er plass til ${MAX_IN_BAG} køller, akkurat som i golf.`
+    : full.length ? `${full.map((d) => WEEKDAYS[d]).join(' og ')} har fem slag fra før.`.replace(/^./, (c) => c.toUpperCase()) : !h.days ? 'Velg minst én dag.' : null;
+
+  return html`
+    <${Sheet} title=${old ? 'Endre vane' : 'Ny vane'} size="tall" onClose=${onClose}
+      right=${(leave) => html`<${Btn} kind="main" small disabled=${!ok} onClick=${() => save(leave)}>${old ? 'Lagre' : 'Legg i bagen'}<//>`}>${(leave) => html`
+      <section class="habit-head"><${Tile} icon=${h.icon} color=${h.color} size=${72} />
+        <input class="field name" type="text" maxlength="40" enterkeyhint="done" placeholder="Navn" aria-label="Navn" value=${h.name} onInput=${(e) => put({ name: e.currentTarget.value })} onKeyDown=${(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+      </section>
+      <${Section} foot="Den lille er for dagene som blåser. Så liten at du ikke har noe å skylde på.">
+        <div class="group">
+          <label class="row two"><span>Slaget</span>${text(h.full, (v) => put({ full: v }), '30 minutter ute')}</label>
+          <label class="row two"><span>Legg opp</span>${text(h.lay, (v) => put({ lay: v }), 'Rundt kvartalet')}</label>
+        </div>
+      <//>
+      <${Section} title="Når" foot=${why ?? 'Heng den på noe du gjør uansett. Det virker bedre enn et klokkeslett.'}>
+        <div class="group">
+          <label class="row two"><span>Etter</span>${text(h.cue, (v) => put({ cue: v }), 'første kaffe')}</label>
+          <div class="row"><${Segmented} label="Tid på dagen" options=${PARTS} value=${h.slot} onChange=${(slot) => put({ slot })} /></div>
+          <div class="row"><${DayPicker} days=${h.days} onChange=${(days) => put({ days })} /></div>
+          <div class="row"><span class="grow">Fast klokkeslett</span>
+            ${h.time && html`<input class="clock num" type="time" aria-label="Klokkeslett" value=${h.time} onInput=${(e) => put({ time: e.currentTarget.value || null })} />`}
+            <${Switch} on=${!!h.time} label="Fast klokkeslett" onChange=${(on) => put({ time: on ? ['07:00', '12:00', '20:00'][h.slot] : null })} /></div>
+        </div>
+      <//>
+      <${Section} title="Farge" foot="Fargen er også ballbanen du ser på hullet.">
+        <div class="group swatches">${Object.entries(COLORS).map(([c, { name, tile: bg, trace }]) => html`
+          <button type="button" aria-label=${name} aria-pressed=${h.color === c} style=${{ '--c': c === 'hvit' ? '#fff' : bg, '--l': trace }} onClick=${() => { tap(); put({ color: c }); }} />`)}</div>
+      <//>
+      <${Section} title="Symbol">
+        <div class="group glyphs">${HABIT_ICONS.map((name) => html`<button type="button" aria-label=${name} aria-pressed=${h.icon === name} onClick=${() => { tap(); put({ icon: name }); }}><${Icon} name=${name} size=${26} /></button>`)}</div>
+      <//>
+      ${old && !old.to && html`
+        <${Section} foot="Det du har slått, blir stående på kortene. Du kan hente den inn igjen når du vil.">
+          <div class="group"><${Row} tone="bad" title="Ta ut av bagen" onClick=${() => { tap(); act((s, t) => A.archiveHabit(s, id, today, t)); leave(); }} /></div><//>`}`}
+    <//>`;
+}

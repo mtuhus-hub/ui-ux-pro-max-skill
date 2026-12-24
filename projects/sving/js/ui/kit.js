@@ -16,19 +16,18 @@ export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matc
 
 // ---------- Sheets ----------
 
-const Leave = createContext(() => {});
-// Closes the sheet this is used in. Something can be done once it is gone.
-export const useLeave = () => useContext(Leave);
-
+// The content, and what stands beside the title, can be a function. It is given leave, which closes
+// the sheet and then does what it is asked to.
 export function Sheet({ title, left, right, size = '', firm = false, onClose, children }) {
-  const ref = useRef(null), gone = useRef(false), drag = useRef(null);
+  const ref = useRef(null), gone = useRef(false), drag = useRef(null), closed = useRef(null);
+  closed.current = onClose;
 
   const leave = useCallback((then) => {
     if (gone.current) return;
     gone.current = true;
     ref.current.classList.remove('in', 'held');
     document.activeElement?.blur?.();
-    setTimeout(() => { onClose(); if (typeof then === 'function') then(); }, reduced() ? 0 : 380);
+    setTimeout(() => { closed.current(); if (typeof then === 'function') then(); }, reduced() ? 0 : 380);
   }, []);
 
   useLayoutEffect(() => {
@@ -57,20 +56,20 @@ export function Sheet({ title, left, right, size = '', firm = false, onClose, ch
     if ((g.dy ?? 0) > 120 || (g.v > 0.6 && g.dy > 24)) leave();
   };
 
+  const give = (part) => (typeof part === 'function' ? part(leave) : part);
+
   return html`
     <dialog ref=${ref} class=${`sheet ${size}`} tabindex="-1" aria-label=${title}
       onCancel=${(e) => { e.preventDefault(); if (!firm) leave(); }}
       onClick=${(e) => { if (e.target === ref.current && !firm) leave(); }}>
-      <${Leave.Provider} value=${leave}>
-        <div class="sheet-card">
-          <header class="sheet-head" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
-            <span>${left ?? (firm ? null : html`<button class="round" aria-label="Lukk" onClick=${() => leave()}><${Icon} name="x" size=${17} /></button>`)}</span>
-            <h2>${title}</h2>
-            <span>${right}</span>
-          </header>
-          <div class="sheet-body">${children}</div>
-        </div>
-      <//>
+      <div class="sheet-card">
+        <header class="sheet-head" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+          <span>${left ? give(left) : !firm && html`<button class="round" aria-label="Lukk" onClick=${() => leave()}><${Icon} name="x" size=${17} /></button>`}</span>
+          <h2>${title}</h2>
+          <span>${give(right)}</span>
+        </header>
+        <div class="sheet-body">${give(children)}</div>
+      </div>
     </dialog>`;
 }
 
@@ -88,6 +87,23 @@ export function Menu({ from, onClose, children }) {
     return () => d.close();
   }, []);
   return html`<dialog ref=${ref} class="menu glass" tabindex="-1" onCancel=${(e) => { e.preventDefault(); onClose(); }} onClick=${onClose}>${children}</dialog>`;
+}
+
+// ---------- Pages ----------
+
+const spots = {}; // how far down each page was when it was left
+
+// A page with a large title that shrinks into a bar when the page is scrolled.
+export function Page({ name, title, sub, action, children }) {
+  const ref = useRef(null), [down, set] = useState(false);
+  useLayoutEffect(() => { ref.current.scrollTop = spots[name] ?? 0; }, []);
+  const scroll = (e) => { const y = (spots[name] = e.currentTarget.scrollTop); if (y > 46 !== down) set(y > 46); };
+  return html`
+    <main class=${`page ${name}`} ref=${ref} onScroll=${scroll}>
+      <div class=${`bar ${down ? 'on' : ''}`} aria-hidden="true"><span>${title}</span></div>
+      <header class="top"><div><h1 class="t-large">${title}</h1>${sub && html`<p class="dim pretty">${sub}</p>`}</div>${action}</header>
+      <div class="body">${children}</div>
+    </main>`;
 }
 
 // ---------- Rows ----------
@@ -180,6 +196,10 @@ export function Mark({ score, par, size = 30 }) {
   const kind = `${score < 0 ? 'under' : score > 0 ? 'over' : ''} ${Math.abs(score) > 1 ? 'deep' : ''}`;
   return html`<span class=${`mark ${kind}`} style=${{ '--s': `${size}px` }} role="img" aria-label=${scoreName(score)}>${par + score}</span>`;
 }
+
+// One square torn off the card: the hole on top, the strokes underneath.
+export const Slip = ({ hole, score, par }) => html`
+  <span class="slip" role="img" aria-label=${`Hull ${hole}: ${scoreName(score)}`}><b class="num">${hole}</b><${Mark} score=${score} par=${par} size=${40} /></span>`;
 
 // ---------- Maps ----------
 

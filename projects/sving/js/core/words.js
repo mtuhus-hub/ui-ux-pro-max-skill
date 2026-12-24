@@ -29,6 +29,8 @@ export function cueText({ cue, slot, time }) {
 export const cleanCue = (s) => s.trim().replace(/^etter\s+/i, '').replace(/\.$/, '');
 
 export const toPar = (n) => (n === 0 ? 'På par' : `${cap(word(Math.abs(n)))} ${n < 0 ? 'under' : 'over'} par`);
+// What to say when nothing was missed.
+export const verdict = (n) => (n < -1 ? 'Fem av fem i full lengde, og over vannet.' : n < 0 ? 'Du gjorde det du sa, og det du helst ville utsette.' : 'Du gjorde det du sa.');
 export const plus = (n) => (n === 0 ? 'Par' : n < 0 ? `−${-n}` : `+${n}`);
 export const left = (n) => (n === 1 ? 'Ett slag igjen' : `${cap(word(n))} slag igjen`);
 export const days = (n) => (n === 1 ? 'én dag' : `${word(n)} dager`);

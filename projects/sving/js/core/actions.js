@@ -2,7 +2,7 @@
 // or the very same object when there is nothing to change.
 
 import { addDays, diffDays } from './dates.js';
-import { byOrder, fullDays, planFor } from './schedule.js';
+import { byOrder, fullDays, planFor, slotOf } from './schedule.js';
 import { position } from './score.js';
 import { MAX_IN_BAG, MAX_PER_DAY, MULLIGANS } from './state.js';
 
@@ -95,6 +95,18 @@ export function saveHabit(state, habit, today, t) {
 
 const patchHabit = (state, id, patch, today, t) =>
   replan(state, { ...state, habits: { ...state.habits, [id]: { ...state.habits[id], ...patch, t } } }, today, t);
+
+// The very first day. Nobody should start behind, so it only holds what is left of the day, and
+// at least one stroke whatever the hour.
+export function begin(state, { golf, why, habits }, today, hour, t) {
+  let s = setSettings({ ...state, start: today }, { golf, why, seen: today }, t);
+  for (const h of habits) s = saveHabit(s, h, today, t);
+  const plan = planFor(s, today).filter((id) => s.habits[id].slot >= slotOf(hour)), last = Object.values(s.habits).sort(byOrder).at(-1);
+  return setDay(s, today, { plan: plan.length ? plan : [last.id] }, t);
+}
+
+// First among the habits that belong to the same part of the day.
+export const putFirst = (state, id, today, t) => patchHabit(state, id, { order: Math.min(...Object.values(state.habits).map((h) => h.order)) - 1 }, today, t);
 
 export const archiveHabit = (state, id, today, t) => patchHabit(state, id, { to: today }, today, t);
 

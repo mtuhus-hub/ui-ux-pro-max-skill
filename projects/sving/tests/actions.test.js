@@ -202,3 +202,29 @@ test('innstillinger og avviste råd huskes', () => {
   assert.equal(s.settings.tips.overload, START);
   assert.equal(s.settings.t, 8);
 });
+
+test('en vane kan settes først i sin del av dagen', () => {
+  const s = withHabits(3, { a: { slot: 1 }, b: { slot: 1 } });
+  const next = A.putFirst(s, 'b', START, 5);
+  assert.deepEqual(A.open(next, START).days[START].plan, ['c', 'b', 'a']);
+  assert.equal(next.habits.b.slot, 1);
+  assert.equal(next.habits.b.t, 5);
+});
+
+const idea = (id, over) => ({ id, name: id, full: '', lay: '', icon: 'golf', color: 'gul', cue: '', time: null, slot: 0, days: 127, ...over });
+
+test('starten legger alt i bagen, og første dag får slagene som er igjen av den', () => {
+  const s = A.begin(withHabits(0), { golf: 124, why: 'nag', habits: [idea('x'), idea('y', { slot: 1 }), idea('z', { slot: 2 })] }, D(3), 14, 9);
+  assert.equal(s.start, D(3));
+  assert.deepEqual([s.settings.golf, s.settings.why, s.settings.seen], [124, 'nag', D(3)]);
+  assert.deepEqual(Object.values(s.habits).map((h) => [h.id, h.order, h.from]), [['x', 0, D(3)], ['y', 1, D(3)], ['z', 2, D(3)]]);
+  assert.deepEqual(s.days[D(3)].plan, ['y', 'z']);
+  assert.deepEqual(A.open(s, D(4)).days[D(4)].plan, ['x', 'y', 'z'], 'fra dag to gjelder hele bagen');
+});
+
+test('første dag har alltid minst ett slag', () => {
+  const late = A.begin(withHabits(0), { golf: null, why: null, habits: [idea('x'), idea('y')] }, START, 22, 9);
+  assert.deepEqual(late.days[START].plan, ['y']);
+  const other = A.begin(withHabits(0), { golf: null, why: null, habits: [idea('x', { days: 2 })] }, START, 9, 9);
+  assert.deepEqual(other.days[START].plan, ['x']);
+});

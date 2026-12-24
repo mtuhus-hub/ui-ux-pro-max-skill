@@ -65,3 +65,9 @@ test('en dato midt i en setning', () => {
   assert.equal(W.around('2027-02-14', START), 'rundt 14. februar');
   assert.equal(W.around('2028-02-14', START), 'rundt februar 2028');
 });
+
+test('en ferdig dag får en setning som sier hva du gjorde', () => {
+  assert.equal(W.verdict(0), 'Du gjorde det du sa.');
+  assert.equal(W.verdict(-1), 'Du gjorde det du sa, og det du helst ville utsette.');
+  assert.equal(W.verdict(-2), 'Fem av fem i full lengde, og over vannet.');
+});

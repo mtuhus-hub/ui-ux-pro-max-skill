@@ -1,7 +1,7 @@
 // Keeps the hole on screen in step with the day: builds it, moves on to the next one, and plays a
 // stroke when one is made. What the day looks like always comes from the state, never from here.
 
-import { makeHole } from '../core/hole.js';
+import { holeOf } from '../core/hole.js';
 import { Flat } from '../scene/flat.js';
 import { Stage } from '../scene/stage.js';
 import { trace, WATER } from './colors.js';
@@ -9,7 +9,6 @@ import { double, tap } from './haptics.js';
 import { reduced } from './kit.js';
 import * as sound from './sound.js';
 
-export const holeOf = (view) => makeHole(view.course ?? 'furumo', view.hole, view.par);
 const paint = (s) => ({ color: s.water ? WATER.trace : trace(s.color), q: s.q, water: s.water });
 const key = (view) => JSON.stringify([view.total, view.strokes.map((s) => [s.id, s.color])]);
 
@@ -27,9 +26,10 @@ export class Scene {
     this.fit();
   }
 
-  fit() { const { clientWidth: w, clientHeight: h } = this.canvas.parentNode; this.stage.resize(w, h); if (this.shown) this.stage.snap(); }
+  fit() { const { clientWidth: w, clientHeight: h } = this.canvas.parentNode; this.stage.resize(w, h); if (this.stage.hole && !this.stage.busy) this.stage.snap(); }
 
   set live(on) { this.stage.live = on; }
+  set lift(share) { this.stage.lift = share; this.fit(); }
 
   light(hour) { if (hour !== this.hour) { this.hour = hour; this.stage.setLight(hour); } }
 

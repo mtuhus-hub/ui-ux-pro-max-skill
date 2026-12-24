@@ -4,20 +4,20 @@ import { html, useEffect, useMemo, useRef, useState } from '../../vendor/preact.
 import * as A from '../core/actions.js';
 import { clock, shortDate } from '../core/dates.js';
 import { cardToSign, dayView, nextUp } from '../core/day.js';
+import { holeOf } from '../core/hole.js';
 import { fmtHcp, handicap, outlook, scoreName } from '../core/score.js';
 import { HOLES, MAX_PER_DAY } from '../core/state.js';
 import { bestStroke } from '../core/stats.js';
 import { strokeCall } from '../core/swing.js';
-import { bestText, cap, cueText, left, moveText, toPar } from '../core/words.js';
+import { bestText, cap, cueText, left as strokesLeft, moveText, verdict } from '../core/words.js';
 import { THEMES } from '../scene/themes.js';
 import { SwingBall } from './ball.js';
 import { tile, trace, WATER } from './colors.js';
-import { tap } from './haptics.js';
-import { Icon } from './icons.js';
-import { Btn, HoleMap, Mark, Menu, Row, Section, Tile, useApp } from './kit.js';
-import { holeOf } from './scene.js';
 import { AddToday, DaySheet, WaterSheet, WINDS, WindSheet } from './day-sheets.js';
 import { HabitSheet } from './habit.js';
+import { tap } from './haptics.js';
+import { Icon } from './icons.js';
+import { Btn, HoleMap, Menu, Row, Section, Slip, Tile, useApp } from './kit.js';
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -29,43 +29,42 @@ const INTROS = [
 ];
 
 export function Today() {
-  const app = useApp(), { state, today, hour, scene, store, open, act } = app;
+  const app = useApp(), { state, today, hour, scene, store, act } = app;
   const view = useMemo(() => dayView(state, today), [state, today]), hole = holeOf(view);
   const page = useRef(null), turn = useRef(0);
   const [picked, pick] = useState(null), [small, setSmall] = useState(null), [call, setCall] = useState(null), [busy, setBusy] = useState(false), [held, hold] = useState(null);
 
   const nth = view.index + 1, shut = view.result.status === 'closed', finished = view.complete && !busy;
-  const waterLeft = view.water && !view.water.done;
-  const isLeft = (id) => (id === 'water' ? waterLeft : view.planned.includes(id) && !view.strokes.some((s) => s.id === id));
+  const isLeft = (id) => (id === 'water' ? view.water && !view.water.done : view.planned.includes(id) && !view.strokes.some((s) => s.id === id));
   const up = held ?? (picked && isLeft(picked) ? picked : nextUp(state, today, hour));
-  const tone = THEMES[hole.course.id].ball;
+  const choose = (id) => { tap(); pick(id); setSmall(null); page.current.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   useEffect(() => { pick(null); setSmall(null); setCall(null); setBusy(false); hold(null); turn.current++; }, [today]);
   useEffect(() => { scene?.show(view, { fly: app.arrive() }); }, [view, scene]);
 
   const swing = async (id, g) => {
-    const mine = ++turn.current, t = Date.now(), now = store.get(), before = dayView(now, today), water = id === 'water', h = state.habits[id];
+    const mine = ++turn.current, still = () => mine === turn.current, t = Date.now(), now = store.get(), before = dayView(now, today), water = id === 'water', h = state.habits[id];
     const v = !water && h.lay && (small ?? view.wind === 2) ? 'l' : 'f';
     const next = water ? A.carryWater(now, before.water.id, today, t) : A.strike(now, today, id, { v, q: g.q }, t);
     const after = dayView(next, today), sid = water ? before.water.id : id;
+    setBusy(true); hold(id); setCall(g.word ? { text: cap(g.word) } : null);
     store.set(next);
     const played = scene?.hit(after, after.strokes.find((s) => s.id === sid), {
-      land: () => { if (mine === turn.current) setCall({ text: strokeCall(hole, before.strokes.length, after.total, g, water), undo: id, sid }); },
+      land: () => { if (still()) setCall({ text: strokeCall(hole, before.strokes.length, after.total, g, water), undo: id, sid }); },
     });
     page.current.scrollTo({ top: 0, behavior: 'smooth' });
-    setBusy(true); hold(id); setCall(g.word ? { text: cap(g.word) } : null);
-    setTimeout(() => { if (mine === turn.current) { hold(null); pick(null); setSmall(null); } }, 430);
+    setTimeout(() => { if (still()) { hold(null); pick(null); setSmall(null); } }, 430);
     await played;
-    if (mine !== turn.current) return;
+    if (!still()) return;
     if (after.complete) {
       await pause(650);
-      if (mine !== turn.current) return;
+      if (!still()) return;
       setCall(null); setBusy(false);
       await scene?.reveal(after.result.score);
       return;
     }
     setBusy(false);
-    setTimeout(() => { if (mine === turn.current) setCall(null); }, 3200);
+    setTimeout(() => { if (still()) setCall(null); }, 3200);
   };
 
   const undo = ({ undo: id, sid }) => {
@@ -74,23 +73,25 @@ export function Today() {
     act((s, t) => (id === 'water' ? A.uncarryWater(s, sid, t) : A.unstrike(s, today, id, t)));
   };
 
-  const hcp = handicap(state, today);
+  const rest = view.planned.filter((id) => id !== up), left = view.planned.length - view.result.done, waterOpen = view.water && !view.water.done;
+  const card = up && html`<${Next} key=${up} id=${up} view=${view} tone=${THEMES[hole.course.id].ball} gone=${!!held} small=${small ?? view.wind === 2} onSmall=${setSmall} onSwing=${(g) => swing(up, g)} teach=${nth === 1 && view.strokes.length < 2} />`;
   return html`
     <div class="page today" ref=${page}>
-      <${Hero} view=${view} hole=${hole} finished=${finished} hcp=${hcp} call=${call} onUndo=${undo} />
+      <${Hero} view=${view} hole=${hole} finished=${finished} hcp=${handicap(state, today)} call=${call} onUndo=${undo} />
       <div class="panel body">
         ${shut ? html`<${Shut} />`
-          : !view.planned.length ? html`<${Free} />`
-            : finished ? html`<${Finished} view=${view} hole=${hole} />`
-              : html`<${Intro} nth=${nth} view=${view} />
+          : !view.planned.length ? html`${up === 'water' && card}<${Free} />`
+            : finished ? html`${up === 'water' && card}<${Finished} view=${view} />`
+              : html`
                 <section class="section">
-                  <div class="panel-head"><h2>${left(view.planned.length - view.result.done)}</h2>${(nth >= 4 || view.wind != null) && html`<${WindChip} wind=${view.wind} />`}</div>
-                  <ul class="group strokes">${view.planned.map((id) => html`
-                    <${Stroke} key=${id} h=${state.habits[id]} done=${held !== id && view.strokes.find((s) => s.id === id)} open=${up === id} tone=${tone}
-                      small=${small ?? view.wind === 2} onSmall=${setSmall} onPick=${() => { tap(); pick(id); setSmall(null); }} onSwing=${(g) => swing(id, g)} teach=${nth === 1 && view.strokes.length < 2} />`)}</ul>
-                </section>`}
-        ${!shut && html`<${Water} view=${view} nth=${nth} open=${up === 'water'} held=${held === 'water'} tone=${tone} onPick=${() => { tap(); pick('water'); }} onSwing=${(g) => swing('water', g)} />`}
-        ${!shut && !finished && view.planned.length > 0 && html`<${Stakes} view=${view} />`}
+                  <div class="panel-head"><h2>${left ? strokesLeft(left) : 'Alt er slått'}</h2>${(nth >= 4 || view.wind != null) && html`<${WindChip} wind=${view.wind} />`}</div>
+                  ${card}
+                </section>
+                <${Intro} nth=${nth} view=${view} />
+                ${rest.length > 0 && html`<div class="group">${rest.map((id) => html`<${Stroke} key=${id} h=${state.habits[id]} done=${view.strokes.find((s) => s.id === id)} onPick=${() => choose(id)} />`)}</div>`}`}
+        ${!shut && up !== 'water' && html`<${Water} view=${view} nth=${nth} onPick=${() => choose('water')} />`}
+        ${!shut && !finished && left > 0 && html`<${Stakes} water=${waterOpen} />`}
+        ${finished && html`<${After} view=${view} />`}
       </div>
     </div>`;
 }
@@ -116,7 +117,7 @@ function Hero({ view, hole, finished, hcp, call, onUndo }) {
         <div class="hero-name" key=${finished}>
           <h1>${finished ? scoreName(view.result.score) : hole.name}</h1>
           <p>${finished ? `${hole.name}, hull ${view.hole}` : `Hull ${view.hole}, par ${view.par}, ${hole.meters} m`}</p>
-          ${!finished && html`<p class="hero-note">${hole.note}</p>`}
+          ${!view.strokes.length && html`<p class="hero-note">${hole.note}</p>`}
         </div>
         <button class="pill glass on-scene num" aria-label=${`Handicap ${fmtHcp(hcp)}. Åpne formen`} onClick=${() => go('form')}>${fmtHcp(hcp)}</button>
         <button class="pill dots glass on-scene" aria-label="Mer" aria-haspopup="menu" onClick=${(e) => setMenu(e.currentTarget)}><${Icon} name="dots-three" size=${24} /></button>
@@ -142,59 +143,47 @@ function DayMenu({ from, view, onClose }) {
 
 // ---------- Strokes ----------
 
-const Ghost = ({ color }) => html`<span class="ghost" style=${{ '--c': color }} />`;
 const Tick = ({ color }) => html`<span class="tickmark" style=${{ '--c': color }}><${Icon} name="check" size=${15} /></span>`;
+const doneText = (s) => `${s.v === 'l' ? 'Lagt opp' : 'Slått'} ${clock(s.at)}`;
 
-function Stroke({ h, done, open, small, tone, teach, onSmall, onPick, onSwing }) {
-  const { open: sheet } = useApp(), lay = h.lay && small;
+// The next stroke, always in the same place, so the thumb knows where the ball is.
+function Next({ id, view, tone, gone, small, teach, onSmall, onSwing }) {
+  const { state, today, open } = useApp(), w = id === 'water' ? view.water : null, h = w ? null : state.habits[id], lay = h?.lay && small;
+  const what = w ? (w.line ? `«${w.line}»` : 'Gjør det først. Slå etterpå.') : (lay ? h.lay : h.full) || h.name, age = w && A.waterAge(w, today);
   return html`
-    <li class=${`stroke ${open && !done ? 'open' : ''}`}>
-      <button class="row" aria-expanded=${open} onClick=${done || open ? () => sheet(HabitSheet, { id: h.id }) : onPick}>
-        <${Tile} icon=${h.icon} color=${h.color} />
-        <span class="grow"><span class="stroke-name">${h.name}</span><span class="t-sub dim">${done ? `${done.v === 'l' ? 'Lagt opp' : 'Slått'} ${clock(done.at)}` : cueText(h)}</span></span>
-        ${done ? html`<${Tick} color=${tile(h.color)} />` : html`<${Ghost} color=${tile(h.color)} />`}
-      </button>
-      <div class="stroke-more" inert=${!open || !!done}><div>
-        <div class="stroke-in">
-          <div class="stroke-what">
-            <p key=${lay}>${(lay ? h.lay : h.full) || h.name}</p>
-            ${teach ? html`<p class="t-foot dim">Hold ballen inne. Slipp når ringen lukkes.</p>`
-              : h.lay && html`<button class="chip" aria-pressed=${!!lay} onClick=${() => { tap(); onSmall(!small); }}>Legg opp</button>`}
-          </div>
-          <${SwingBall} color=${trace(h.color)} tone=${tone} label=${`Slå ${h.name}. Hold inne, og slipp når ringen lukkes.`} onStrike=${onSwing} />
-        </div>
-      </div></div>
-    </li>`;
+    <article class=${`group next ${gone ? 'gone' : ''}`}>
+      <div class="next-what">
+        <button class="next-head" onClick=${() => (w ? open(WaterSheet, { id: w.id }) : open(HabitSheet, { id }))}>
+          <${Tile} icon=${w ? 'waves' : h.icon} color=${h?.color} bg=${w ? WATER.tile : null} />
+          <span><b>${w ? w.text : h.name}</b><span class="t-sub dim">${w ? (age === 1 ? 'Vannhinder' : `Vannhinder, dag ${age}`) : cueText(h)}</span></span>
+        </button>
+        <p class="next-text" key=${what}>${what}</p>
+        ${teach ? html`<p class="t-foot dim">Hold ballen inne. Slipp når ringen lukkes.</p>`
+          : h?.lay ? html`<button class="chip" aria-pressed=${!!lay} onClick=${() => { tap(); onSmall(!small); }}>Legg opp</button>`
+            : age >= 3 && html`<button class="chip" onClick=${() => open(WaterSheet, { id: w.id })}>Ta fridropp</button>`}
+      </div>
+      <${SwingBall} color=${w ? WATER.trace : trace(h.color)} tone=${tone} label=${`${w ? `Slå over vannet: ${w.text}` : `Slå ${h.name}`}. Hold inne, og slipp når ringen lukkes.`} onStrike=${onSwing} />
+    </article>`;
 }
 
-function Water({ view, nth, open, held, tone, onPick, onSwing }) {
-  const { state, today, open: sheet } = useApp(), w = view.water;
-  if (!w) return nth < 3 ? null : html`
-    <div class="group"><${Row} lead=${html`<${Tile} icon="waves" bg="var(--fill)" />`} title="Legg inn et vannhinder" sub="Det du helst vil utsette" onClick=${() => sheet(WaterSheet)}><${Icon} name="plus" size=${18} style=${{ color: 'var(--accent)' }} /><//></div>`;
-  const done = w.done === today && !held, age = A.waterAge(w, today), next = Object.values(state.waters).find((x) => !x.done && !x.dropped && x.since > today);
+function Stroke({ h, done, onPick }) {
+  const { open } = useApp();
   return html`
-    <section class="section">
-      <h2>Vannhinder</h2>
-      <ul class="group strokes">
-        <li class=${`stroke ${open && !done ? 'open' : ''}`}>
-          <button class="row" aria-expanded=${open} onClick=${open || done ? () => sheet(WaterSheet, { id: w.id }) : onPick}>
-            <${Tile} icon="waves" bg=${WATER.tile} />
-            <span class="grow"><span class="stroke-name">${w.text}</span><span class="t-sub dim">${done ? `Over ${clock(w.t)}` : age === 1 ? 'Lagt inn i dag' : `Dag ${age}`}</span></span>
-            ${done ? html`<${Tick} color=${WATER.tile} />` : html`<${Ghost} color=${WATER.tile} />`}
-          </button>
-          <div class="stroke-more" inert=${!open || done}><div>
-            <div class="stroke-in">
-              <div class="stroke-what">
-                <p>${w.line ? `«${w.line}»` : 'Gjør det først. Slå etterpå.'}</p>
-                ${age >= 3 && html`<button class="chip" onClick=${() => sheet(WaterSheet, { id: w.id })}>Ta fridropp</button>`}
-              </div>
-              <${SwingBall} color=${WATER.trace} tone=${tone} label=${`Slå over vannet: ${w.text}. Hold inne, og slipp når ringen lukkes.`} onStrike=${onSwing} />
-            </div>
-          </div></div>
-        </li>
-        ${done && html`<li class="row-wrap"><${Row} title=${next ? `I morgen: ${next.text}` : 'Legg inn et for i morgen'} tone=${next ? '' : 'act'} chev=${!!next} onClick=${() => sheet(WaterSheet, next ? { id: next.id } : {})} /></li>`}
-      </ul>
-    </section>`;
+    <${Row} lead=${html`<${Tile} icon=${h.icon} color=${h.color} />`} title=${h.name} sub=${done ? doneText(done) : cueText(h)} onClick=${done ? () => open(HabitSheet, { id: h.id }) : onPick}>
+      ${done ? html`<${Tick} color=${tile(h.color)} />` : html`<span class="ghost" style=${{ '--c': tile(h.color) }} />`}<//>`;
+}
+
+function Water({ view, nth, onPick }) {
+  const { state, today, open } = useApp(), w = view.water, age = w && A.waterAge(w, today);
+  if (!w) return nth < 3 ? null : html`
+    <div class="group"><${Row} lead=${html`<${Tile} icon="waves" bg=${WATER.tile} />`} title="Legg inn et vannhinder" sub="Det du helst vil utsette" onClick=${() => open(WaterSheet)}><${Icon} name="plus" size=${18} style=${{ color: 'var(--accent)' }} /><//></div>`;
+  const next = Object.values(state.waters).find((x) => !x.done && !x.dropped && x.since > today);
+  return html`
+    <div class="group">
+      <${Row} lead=${html`<${Tile} icon="waves" bg=${WATER.tile} />`} title=${w.text} sub=${w.done ? `Over vannet ${clock(w.t)}` : age === 1 ? 'Vannhinder' : `Vannhinder, dag ${age}`} onClick=${w.done ? () => open(WaterSheet, { id: w.id }) : onPick}>
+        ${w.done ? html`<${Tick} color=${WATER.tile} />` : html`<span class="ghost" style=${{ '--c': WATER.tile }} />`}<//>
+      ${w.done && html`<${Row} title=${next ? `I morgen: ${next.text}` : 'Legg inn et for i morgen'} tone=${next ? '' : 'act'} chev=${!!next} onClick=${() => open(WaterSheet, next ? { id: next.id } : {})} />`}
+    </div>`;
 }
 
 function WindChip({ wind }) {
@@ -202,9 +191,9 @@ function WindChip({ wind }) {
   return html`<button class="chip" onClick=${() => open(WindSheet)}><${Icon} name="wind" size=${17} />${wind == null ? 'Meld vind' : WINDS[wind].name}</button>`;
 }
 
-function Stakes({ view }) {
+function Stakes({ water }) {
   const { state, today } = useApp(), o = outlook(state, today);
-  return html`<p class="stakes t-sub dim">Par i dag gir ${fmtHcp(o.par)}. ${view.water ? `Birdie gir ${fmtHcp(o.birdie)}.` : ''}</p>`;
+  return html`<p class="stakes t-sub dim">Par i dag gir ${fmtHcp(o.par)}.${water ? ` Birdie gir ${fmtHcp(o.birdie)}.` : ''}</p>`;
 }
 
 function Intro({ nth, view }) {
@@ -223,14 +212,12 @@ function Intro({ nth, view }) {
 
 // ---------- When the day is played ----------
 
-function Finished({ view, hole }) {
-  const { state, today, act, open, sign } = useApp(), o = outlook(state, today), r = view.result;
-  const best = bestText(bestStroke(state, today), state), last = view.hole === HOLES, card = cardToSign(state, today);
-  const next = last ? null : holeOf({ ...view, hole: view.hole + 1 });
+function Finished({ view }) {
+  const { state, today, act, sign } = useApp(), o = outlook(state, today), r = view.result, best = bestText(bestStroke(state, today), state), card = cardToSign(state, today);
   return html`
     <section class="group done-card">
-      <${Mark} score=${r.score} par=${view.par} size=${58} />
-      <div><h2>${toPar(r.score)}</h2><p class="t-sub dim pretty">${moveText(o.now, o.asIs)}</p></div>
+      <${Slip} hole=${view.hole} score=${r.score} par=${view.par} />
+      <div><h2>${verdict(r.score)}</h2><p class="t-sub dim pretty">${moveText(o.now, o.asIs)}</p></div>
     </section>
     ${card != null && html`
       <section class="group done-card"><div><h2>Kortet er fullt</h2><p class="t-sub dim pretty">Atten hull. Se over, signer og velg neste bane.</p><${Btn} kind="main" icon="signature" onClick=${() => sign(card)}>Signer kortet<//></div></section>`}
@@ -239,7 +226,12 @@ function Finished({ view, hole }) {
         ${best && html`<${Row} title=${best.name} sub=${best.why} />`}
         <${Note} key=${today} text=${view.note} onSave=${(text) => act((s, t) => A.setNote(s, today, text, t))} />
       </div>
-    <//>
+    <//>`;
+}
+
+function After({ view }) {
+  const { state } = useApp(), next = view.hole === HOLES ? null : holeOf({ ...view, hole: view.hole + 1 });
+  return html`
     ${next && html`
       <${Section} title="I morgen">
         <div class="group teaser">
@@ -247,12 +239,7 @@ function Finished({ view, hole }) {
           <div><h3>${next.name}</h3><p class="t-sub dim">Hull ${view.hole + 1}</p><p class="t-sub pretty">${next.note}</p></div>
         </div>
       <//>`}
-    <${Section} title="Slagene">
-      <ul class="group">${view.planned.map((id) => {
-        const h = state.habits[id], s = view.strokes.find((x) => x.id === id);
-        return html`<li class="row-wrap"><${Row} lead=${html`<${Tile} icon=${h.icon} color=${h.color} />`} title=${h.name} sub=${`${s.v === 'l' ? 'Lagt opp' : 'Slått'} ${clock(s.at)}`} onClick=${() => open(HabitSheet, { id })}><${Tick} color=${tile(h.color)} /><//></li>`;
-      })}</ul>
-    <//>`;
+    <${Section} title="Slagene"><div class="group">${view.planned.map((id) => html`<${Stroke} h=${state.habits[id]} done=${view.strokes.find((x) => x.id === id)} />`)}</div><//>`;
 }
 
 export function Note({ text, onSave, placeholder = 'Din egen linje om dagen' }) {

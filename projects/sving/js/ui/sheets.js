@@ -1,0 +1,156 @@
+// The sheets that are not about a single day: the morning after, signing, the next course,
+// settings and the rules.
+
+import { html, useMemo, useState } from '../../vendor/preact.js';
+import * as A from '../core/actions.js';
+import { calendarFile } from '../core/calendar.js';
+import { COURSES, courseById } from '../core/courses.js';
+import { roundSummary } from '../core/day.js';
+import { fmtHcp, scoreName } from '../core/score.js';
+import { emptyState, HOLES } from '../core/state.js';
+import { bestStroke } from '../core/stats.js';
+import { validate } from '../core/sync.js';
+import { awayText, bestText, toPar } from '../core/words.js';
+import { isSigned, Scorecard, SignaturePad } from './card.js';
+import { Cover, statusOf } from './course.js';
+import { WINDS } from './day-sheets.js';
+import { double, tap } from './haptics.js';
+import { Icon } from './icons.js';
+import { Btn, HandicapWheel, Rolling, Row, Section, Segmented, Sheet, Slip, Switch, Tile, useApp } from './kit.js';
+import { pickFile, saveFile } from './platform.js';
+import { clap, wakeSound } from './sound.js';
+
+// ---------- The morning after ----------
+
+export function MorningSheet({ report, card, onward, onClose }) {
+  const { state, today, act } = useApp(), { played, hole, before, after, away } = report, day = played && state.days[played.key];
+  const best = played && bestText(bestStroke(state, played.key), state), moved = after - before, wind = state.days[today]?.wind ?? null, nth = Object.keys(state.days).length;
+  const plan = state.days[today]?.plan?.length > 0;
+  return html`
+    <${Sheet} title=${away ? 'Velkommen ut igjen' : 'God morgen'} onClose=${() => { onClose(); onward(); }}>${(leave) => html`
+      ${played && html`
+        <section class="morning-top"><${Slip} hole=${hole} score=${played.score} par=${Math.max(3, Math.min(5, played.planned))} />
+          <h2 class="t-1">${scoreName(played.score)} på hull ${hole}</h2>${best && html`<p class="dim balance">${best.name === 'Over vannet' ? best.why : `${best.name}. ${best.why}`}</p>`}</section>`}
+      <section class="group morning-hcp"><p class="dim">Handicap</p><p class="hcp-now"><${Rolling} from=${before} to=${after} format=${fmtHcp} /></p>
+        <p class="dim balance">${away ? awayText({ away, before, after }) : moved < 0 ? `Ned ${fmtHcp(-moved)} siden sist.` : moved > 0 ? `Opp ${fmtHcp(moved)}. Den tåler det.` : 'Uendret. Bufferen tok den.'}</p></section>
+      ${day?.note && html`<div class="group"><${Row} title=${`«${day.note}»`} /></div>`}
+      ${nth >= 4 && plan && html`<${Section} title="Hvordan er det ute i dag?"><${Segmented} label="Vind" options=${WINDS.map((w, value) => ({ value, label: w.name }))} value=${wind} onChange=${(v) => act((s, t) => A.setWind(s, today, v, t))} /><//>`}
+      <${Btn} kind="main" wide icon=${card != null ? 'signature' : null} onClick=${() => { wakeSound(); tap(); leave(); }}>${card != null ? 'Signer kortet' : 'Til dagens hull'}<//>`}
+    <//>`;
+}
+
+// ---------- Signing, and where to play next ----------
+
+export function SignSheet({ round, done, onClose }) {
+  const { state, today, act } = useApp(), sum = useMemo(() => roundSummary(state, round, today), [state, round, today]), [ink, setInk] = useState([]);
+  const under = sum.score <= 0;
+  const sign = (leave) => { act((s, t) => A.signCard(s, round, ink, sum.last, t)); double(); clap(under ? 12 : 7); leave(); };
+  return html`
+    <${Sheet} title="Signer kortet" size="tall" onClose=${() => { onClose(); done(); }}>${(leave) => html`
+      <section class="sign-top"><h2 class="t-1">${toPar(sum.score)}</h2><p class="dim balance">${`Atten hull på ${courseById(state.courses[round]).name}. Handicapet gikk fra ${fmtHcp(sum.from)} til ${fmtHcp(sum.to)}.`}</p></section>
+      <${Scorecard} round=${round} />
+      <${Section} foot="Når kortet er levert, står det. Vil du rette noe, gjør du det først.">
+        <${SignaturePad} strokes=${ink} onChange=${setInk} />
+      <//>
+      <div class="pair"><${Btn} wide disabled=${!ink.length} onClick=${() => { tap(); setInk([]); }}>Visk ut<//><${Btn} kind="main" wide disabled=${!isSigned(ink)} onClick=${() => sign(leave)}>Lever kortet<//></div>`}
+    <//>`;
+}
+
+export function NextCourse({ round, done, onClose }) {
+  const { state, today, act } = useApp(), seen = (c) => state.courses.includes(c.id), [id, pick] = useState(null);
+  const list = [...COURSES].sort((a, b) => seen(a) - seen(b));
+  return html`
+    <${Sheet} title="Hvor vil du spille?" size="tall" firm onClose=${() => { onClose(); done?.(); }}>${(leave) => html`
+      <div class="covers">${list.map((c) => html`<${Cover} course=${c} status=${seen(c) ? statusOf(state, c.id, today) : c.about} chosen=${id === c.id} onClick=${() => { tap(); pick(c.id); }} />`)}</div>
+      <div class="stay"><${Btn} kind="main" wide disabled=${!id} onClick=${() => { double(); act((s) => A.chooseCourse(s, round, id)); leave(); }}>${id ? `Spill ${courseById(id).name}` : 'Velg en bane'}<//></div>`}
+    <//>`;
+}
+
+// ---------- Settings ----------
+
+export function HandicapSheet({ onClose }) {
+  const { state, act } = useApp(), [h, set] = useState(state.settings.golf ?? 180);
+  return html`
+    <${Sheet} title="Golfhandicap" size="low" onClose=${onClose} right=${(leave) => html`<${Btn} kind="main" small onClick=${() => { act((s, t) => A.setSettings(s, { golf: h }, t)); leave(); }}>Lagre<//>`}>${(leave) => html`
+      <${HandicapWheel} value=${h} onChange=${set} />
+      ${state.settings.golf != null && html`<div class="group"><${Row} tone="bad" title="Fjern" onClick=${() => { act((s, t) => A.setSettings(s, { golf: null }, t)); leave(); }} /></div>`}`}
+    <//>`;
+}
+
+const LOOKS = [{ value: 'auto', label: 'Auto' }, { value: 'light', label: 'Lyst' }, { value: 'dark', label: 'Mørkt' }];
+const SYNC = { local: 'Bare på denne enheten', syncing: 'Lagrer …', synced: 'Lagret på kontoen din' };
+
+export function SettingsSheet({ onClose }) {
+  const { state, store, today, act, open, inViewer } = useApp(), s = state.settings, [said, say] = useState(null), shut = A.closedSince(state, today);
+  const put = (patch) => act((x, t) => A.setSettings(x, patch, t));
+  const save = async (name, text, type) => { try { if (await saveFile(name, text, type)) say('Filen er lagret.'); } catch { say('Fikk ikke lagret filen her. Prøv i en nettleser.'); } };
+  const load = async () => {
+    const text = await pickFile('.json,application/json');
+    if (text == null) return;
+    let next = null;
+    try { next = validate(JSON.parse(text)); } catch { /* not JSON */ }
+    if (next) open(RestoreSheet, { next }); else say('Dette er ikke en sikkerhetskopi fra Sving.');
+  };
+  const calendar = calendarFile(state, today);
+  return html`
+    <${Sheet} title="Innstillinger" size="tall" onClose=${onClose}>
+      <div class="group">
+        <${Row} lead=${html`<${Tile} icon="golf" color="mint" />`} title="Golfhandicap" value=${s.golf == null ? 'Ikke lagt inn' : fmtHcp(s.golf)} chev onClick=${() => open(HandicapSheet)} />
+        <${Row} lead=${html`<${Tile} icon="book-open-text" color="bla" />`} title="Reglene" chev onClick=${() => open(RulesSheet)} />
+      </div>
+      <${Section} title="Følelsen">
+        <div class="group">
+          <div class="row"><span class="grow">Lyd</span><${Switch} label="Lyd" on=${s.sound} onChange=${(sound) => put({ sound })} /></div>
+          <div class="row"><span class="grow">Vibrasjon</span><${Switch} label="Vibrasjon" on=${s.haptics} onChange=${(haptics) => put({ haptics })} /></div>
+          <div class="row"><${Segmented} label="Utseende" options=${LOOKS} value=${s.look} onChange=${(look) => put({ look })} /></div>
+        </div>
+      <//>
+      <${Section} title="Dagen" foot="Et slag etter midnatt hører til kvelden før, helt til dagen snur.">
+        <div class="group"><label class="row"><span class="grow">Ny dag begynner</span>
+          <span class="select"><select value=${s.dayStart} onChange=${(e) => put({ dayStart: +e.currentTarget.value })}>${[0, 1, 2, 3, 4, 5, 6].map((n) => html`<option value=${n}>${`kl. 0${n}`}</option>`)}</select><${Icon} name="caret-down" size=${14} /></span></label></div>
+      <//>
+      <${Section} title="Påminnelser" foot=${calendar ? 'Vanene med fast klokkeslett legges i kalenderen med varsel. Endrer du dem senere, last ned filen på nytt.' : 'Gi en vane et fast klokkeslett, så kan du legge den i kalenderen med varsel.'}>
+        <div class="group"><${Row} lead=${html`<${Tile} icon="calendar-plus" color="rod" />`} title="Legg i kalenderen" disabled=${!calendar} onClick=${() => save('sving.ics', calendar, 'text/calendar')} /></div>
+      <//>
+      <${Section} title="Pause" foot=${shut ? 'Handicapet står stille til du åpner.' : 'For ferie og sykdom. Handicapet står stille, og hullet venter.'}>
+        <div class="group"><${Row} lead=${html`<${Tile} icon=${shut ? 'play' : 'pause'} color="oransje" />`} title=${shut ? 'Åpne banen' : 'Steng banen'} onClick=${() => { tap(); act((x, t) => (shut ? A.openCourse(x, today, t) : A.closeCourse(x, today, t))); }} /></div>
+      <//>
+      <${Section} title="Dataene dine" foot=${said ?? (inViewer ? SYNC[store.status] + '.' : 'Alt ligger på denne enheten. Ta en kopi av og til.')}>
+        <div class="group">
+          <${Row} title="Last ned sikkerhetskopi" onClick=${() => save(`sving-${today}.json`, JSON.stringify(state), 'application/json')}><${Icon} name="download-simple" size=${20} style=${{ opacity: 0.5 }} /><//>
+          <${Row} title="Hent sikkerhetskopi" onClick=${load}><${Icon} name="export" size=${20} style=${{ opacity: 0.5 }} /><//>
+          <${Row} tone="bad" title="Begynn på nytt" onClick=${() => open(ResetSheet)} />
+        </div>
+      <//>
+    <//>`;
+}
+
+const Sure = ({ title, text, yes, tone, onYes, onClose }) => html`
+  <${Sheet} title=${title} size="low" onClose=${onClose}>${(leave) => html`
+    <p class="dim balance sure">${text}</p><div class="pair"><${Btn} wide onClick=${() => leave()}>Avbryt<//><${Btn} kind=${`main ${tone ?? ''}`} wide onClick=${() => { tap(); leave(onYes); }}>${yes}<//></div>`}<//>`;
+
+export function RestoreSheet({ next, onClose }) {
+  const { store, closeAll } = useApp(), n = Object.keys(next.habits).length, d = Object.values(next.days).filter((x) => Object.keys(x.done).length).length;
+  return html`<${Sure} title="Hent sikkerhetskopi" yes="Hent inn" text=${`Kopien har ${n} ${n === 1 ? 'vane' : 'vaner'} og ${d} ${d === 1 ? 'dag' : 'dager'} med slag. Den tar plassen til det som ligger her nå.`} onClose=${onClose} onYes=${() => { closeAll(); store.replace(next); }} />`;
+}
+
+export function ResetSheet({ onClose }) {
+  const { store, today, closeAll } = useApp();
+  return html`<${Sure} title="Begynn på nytt" yes="Slett alt" tone="bad" text="Vaner, kort og handicap slettes på alle enhetene dine. Ta en sikkerhetskopi først hvis du er i tvil." onClose=${onClose} onYes=${() => { closeAll(); store.replace(emptyState(today)); }} />`;
+}
+
+// ---------- The rules ----------
+
+const RULES = [
+  ['Dagen er et hull', 'Hver vane er ett slag. Det er plass til fem om dagen. Slår du alle, er det par.'],
+  ['Hullet venter', 'Får du ikke spilt en dag, står hullet der til neste gang. Du hopper aldri over noe.'],
+  ['Legg opp', 'Den lille versjonen teller som gjort. Det er den som holder deg i spill når dagen blåser.'],
+  ['Vannhinderet', 'Den ene tingen du helst vil utsette. Kommer du over, får du ett slag i pluss. Lar du være, koster det ingenting.'],
+  ['Handicapet', `Alle starter på 54. Par eller bedre tar det ned, mye i starten og lite når du blir god. Ett eller to bom er innenfor bufferen. Flere, eller en tom dag, gir 0,1 opp. Etter tre tomme dager står det stille.`],
+  ['Mulligan', 'To på hver bane. Dagen strykes, og hullet spilles på nytt.'],
+  ['Kortet', `Etter ${HOLES} hull signerer du og velger neste bane. Et levert kort kan ikke rettes.`],
+  ['Rent treff', 'Slipp ballen akkurat når ringen lukkes: tre deler opp, én ned. Det er bare for moro. Gjort er gjort.'],
+];
+
+export const RulesSheet = ({ onClose }) => html`
+  <${Sheet} title="Reglene" size="tall" onClose=${onClose}><div class="group rules">${RULES.map(([title, text]) => html`<div class="row"><span class="grow"><b>${title}</b><span class="dim pretty">${text}</span></span></div>`)}</div><//>`;

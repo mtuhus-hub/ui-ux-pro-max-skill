@@ -1,7 +1,7 @@
 // What the screens show, worked out from the state: today's hole, the morning after, the card.
 
 import { activeWater } from './actions.js';
-import { byOrder, plannedFor } from './schedule.js';
+import { byOrder, plannedFor, slotOf } from './schedule.js';
 import { courseCard, dayResult, handicap, history, position } from './score.js';
 import { HOLES } from './state.js';
 
@@ -21,8 +21,6 @@ export function dayView(state, key) {
     complete: planned.length > 0 && !result.misses,
   };
 }
-
-const slotOf = (hour) => (hour >= 4 && hour < 11 ? 0 : hour >= 11 && hour < 17 ? 1 : 2);
 
 // The stroke to suggest: the first one left that belongs to this part of the day, else what is left from earlier.
 export function nextUp(state, key, hour) {

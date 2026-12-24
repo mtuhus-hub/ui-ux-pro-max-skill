@@ -30,16 +30,16 @@ export const GolfBall = ({ size = 84, tone = '#fff' }) => html`
 
 const R = 78, AROUND = 2 * Math.PI * R;
 
-function overlay(host, at, color) {
+function overlay(host, at, color, size) {
   const el = document.createElement('div');
   el.className = 'swing';
-  el.style.cssText = `left:${at.x}px;top:${at.y}px;--c:${color}`;
-  el.innerHTML = `<svg viewBox="-90 -90 180 180"><circle class="disc" r="88"/><circle class="track" r="${R}"/><circle class="zone" r="${R}" stroke-dasharray="${AROUND * 0.1} ${AROUND}" transform="rotate(-108)"/><circle class="arc" r="${R}" stroke-dasharray="${AROUND}" stroke-dashoffset="${AROUND}" transform="rotate(-90)"/><circle class="top" cx="${-R}" r="3.4"/></svg>`;
+  el.style.cssText = `left:${at.x}px;top:${at.y}px;--c:${color};--size:${size}px`;
+  el.innerHTML = `<svg viewBox="-90 -90 180 180"><circle class="disc" r="${R}"/><circle class="track" r="${R}"/><circle class="zone" r="${R}" stroke-dasharray="${AROUND * 0.1} ${AROUND}" transform="rotate(-108)"/><circle class="arc" r="${R}" stroke-dasharray="${AROUND}" stroke-dashoffset="${AROUND}" transform="rotate(-90)"/><circle class="top" cx="${-R}" r="3.4"/></svg>`;
   host.append(el);
   return { el, arc: el.querySelector('.arc') };
 }
 
-export function SwingBall({ color, tone, label, onStrike }) {
+export function SwingBall({ color, tone, label, onStrike, size = 166 }) {
   const btn = useRef(null), run = useRef(null), last = useRef(0);
   useEffect(() => () => drop(), []);
 
@@ -57,7 +57,7 @@ export function SwingBall({ color, tone, label, onStrike }) {
     if (run.current) return;
     const box = btn.current.getBoundingClientRect(), at = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
     wakeSound();
-    const r = (run.current = { t0: performance.now(), at, over: overlay(btn.current.closest('.app'), at, color), top: false });
+    const r = (run.current = { t0: performance.now(), at, over: overlay(btn.current.closest('.app'), at, color, size), top: false });
     btn.current.classList.add('held');
     const frame = () => {
       const ms = performance.now() - r.t0;

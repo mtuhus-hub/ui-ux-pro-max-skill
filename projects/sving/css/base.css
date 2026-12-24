@@ -3,9 +3,7 @@
 :root {
   color-scheme: light dark;
   --accent-l: #1f6f43; --accent-d: #5fcb8b;
-  --accent: light-dark(var(--accent-l), var(--accent-d));
   --on-accent: light-dark(#fff, #06140c);
-  --tint: color-mix(in srgb, var(--accent) 14%, transparent);
 
   --page: light-dark(#f2f2f7, #000);
   --cell: light-dark(#fff, #1c1c1e);
@@ -27,6 +25,8 @@
   --glide: cubic-bezier(.32, .72, 0, 1);
   --spring: linear(0, .012, .049 2.6%, .196 5.6%, .6 12.6%, .8 16.8%, .95 21.6%, 1.022 26%, 1.052 30.6%, 1.054 35.2%, 1.016 50%, .999 63%, .998 75%, 1);
 }
+/* Worked out again wherever a course brings its own pair of colours. */
+:root, .app, .card { --accent: light-dark(var(--accent-l), var(--accent-d)); --tint: color-mix(in srgb, var(--accent) 14%, transparent); }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-look="light"] { color-scheme: light; }
@@ -106,6 +106,9 @@ button.row:active, a.row:active { background: var(--fill-2); }
 .glass { background: light-dark(rgb(252 252 254 / .7), rgb(44 44 48 / .62)); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); box-shadow: inset 0 0 0 .5px light-dark(rgb(255 255 255 / .8), rgb(255 255 255 / .14)), 0 8px 28px rgb(0 0 0 / .14); }
 /* Over the scene, which is as light or dark as the hour, not the theme */
 .glass.on-scene { color: #fff; background: rgb(24 34 30 / .34); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .26), 0 6px 20px rgb(0 0 0 / .14); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+
+/* What scrolls in under the tab bar fades out before it gets there. */
+.fade { position: absolute; z-index: 9; inset: auto 0 0; height: calc(var(--tabs) + var(--foot) + var(--lift) + 22px); background: linear-gradient(transparent, color-mix(in srgb, var(--page) 88%, transparent) 62%); pointer-events: none; }
 
 /* The tab bar */
 .tabs { position: absolute; z-index: 10; left: 50%; bottom: calc(var(--foot) + var(--lift)); translate: -50% 0; width: min(100% - 40px, 400px); height: var(--tabs); padding: 4px; border-radius: 32px; display: flex; transition: transform .45s var(--glide), opacity .3s; }

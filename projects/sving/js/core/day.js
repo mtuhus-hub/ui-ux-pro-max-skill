@@ -22,6 +22,12 @@ export function dayView(state, key) {
   };
 }
 
+// The hole after this one, or null while the next course is still to be chosen.
+export function holeAfter(state, view) {
+  const last = view.hole === HOLES, course = state.courses[view.round + (last ? 1 : 0)];
+  return course ? { course, hole: last ? 1 : view.hole + 1 } : null;
+}
+
 // The stroke to suggest: the first one left that belongs to this part of the day, else what is left from earlier.
 export function nextUp(state, key, hour) {
   const left = plannedFor(state, key).filter((id) => !state.days[key]?.done?.[id]).map((id) => state.habits[id]).sort(byOrder);
@@ -34,9 +40,9 @@ export function morning(state, today) {
   if (seen === today) return null;
   const since = history(state, today).filter((r) => !seen || r.key >= seen);
   const played = since.filter((r) => r.status === 'played').at(-1) ?? null;
-  const away = since.filter((r) => r.status === 'blank' && (!played || r.key > played.key)).length;
+  const empty = since.filter((r) => r.status === 'blank' && (!played || r.key > played.key)), away = empty.length;
   if (!played && !away) return null;
-  return { played, away, hole: played && position(state, played.key).hole, before: since[0].before, after: since.at(-1).after };
+  return { played, away, idle: empty[0]?.before ?? null, hole: played && position(state, played.key).hole, before: since[0].before, after: since.at(-1).after };
 }
 
 const playedBefore = (state, today) => position(state, today).index;

@@ -5,6 +5,7 @@ import { courseById } from '../core/courses.js';
 import { shortDate } from '../core/dates.js';
 import { roundSummary } from '../core/day.js';
 import { toPar } from '../core/words.js';
+import { tap } from './haptics.js';
 import { Mark, useApp } from './kit.js';
 
 export const parOf = (c) => Math.max(3, Math.min(5, c.planned));
@@ -66,6 +67,7 @@ export function SignaturePad({ strokes, onChange }) {
     <div class="pad" ref=${pad} style=${{ aspectRatio: `1 / ${RATIO}` }} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
       ${!strokes.length && !line && html`<span class="dim">Signer med fingeren</span>`}
       <${Signature} strokes=${line ? [...strokes, line] : strokes} />
+      ${strokes.length > 0 && html`<button class="chip" onPointerDown=${(e) => e.stopPropagation()} onClick=${() => { tap(); onChange([]); }}>Visk ut</button>`}
     </div>`;
 }
 

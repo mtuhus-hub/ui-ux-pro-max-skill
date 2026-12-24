@@ -40,6 +40,7 @@ ol, ul { list-style: none; }
 button, input, textarea { font: inherit; color: inherit; }
 button { appearance: none; border: 0; padding: 0; margin: 0; background: none; text-align: inherit; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 2px; }
+dialog:focus-visible { outline: none; }
 .icon { display: block; flex: none; fill: currentColor; }
 [hidden] { display: none !important; }
 
@@ -59,7 +60,7 @@ button { appearance: none; border: 0; padding: 0; margin: 0; background: none; t
 .t-2 { font-size: 22px; line-height: 28px; font-weight: 700; }
 .t-3 { font-size: 20px; line-height: 25px; font-weight: 600; }
 .t-head { font-weight: 600; }
-.t-sub { font-size: 15px; line-height: 20px; }
+.t-sub { font-size: 15px; line-height: 20px; text-wrap: pretty; }
 .t-foot { font-size: 13px; line-height: 18px; }
 .dim { color: var(--text-2); }
 .num { font-family: var(--round); font-variant-numeric: tabular-nums; }
@@ -97,7 +98,7 @@ button.row:active, a.row:active { background: var(--fill-2); }
 .btn.wide { width: 100%; }
 .btn.small { min-height: 36px; padding: 0 15px; border-radius: 18px; font-size: 15px; line-height: 20px; }
 .btn:active { transform: scale(.97); opacity: .82; }
-.btn:disabled { opacity: .35; pointer-events: none; }
+.btn:disabled { background: var(--fill); color: var(--text-2); pointer-events: none; }
 .link { color: var(--accent); min-height: 44px; display: inline-flex; align-items: center; }
 .link:active { opacity: .5; }
 .round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px; color: var(--accent); background: var(--cell); flex: none; }

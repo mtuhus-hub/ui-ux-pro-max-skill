@@ -30,14 +30,17 @@ export function buildWater(hole, theme, fields, noise, shared) {
       side: DoubleSide,
       uniforms: {
         ...u, uTime: shared.time, uNoise: { value: noise }, uField: { value: kind === 'hazard' ? fields.b : fields.a }, uBox: { value: new Vector4(...fields.box) },
-        uDeep: { value: v3(theme.water[0]) }, uShallow: { value: v3(theme.water[1]) }, uSea: { value: kind === 'sea' ? 1 : 0 }, uIce: { value: theme.snow && kind !== 'creek' ? 1 : 0 }, uRipple: shared.ripple,
+        uDeep: { value: v3(theme.water[0]) }, uShallow: { value: v3(theme.water[1]) }, uSea: { value: kind === 'sea' ? 1 : 0 }, uIce: { value: theme.snow && kind !== 'creek' ? 1 : 0 }, uRipple: shared.ripple, uAir: shared.air,
       },
       vertexShader: 'varying vec3 vW; varying float vZ; void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vec4 v = viewMatrix * w; vZ = -v.z; gl_Position = projectionMatrix * v; }',
       fragmentShader: `
-        uniform vec3 uTop, uLow, uSun, uDir, uFog, uDeep, uShallow; uniform sampler2D uNoise, uField; uniform vec4 uBox, uRipple; uniform float uTime, uSea, uIce; varying vec3 vW; varying float vZ;
+        uniform vec3 uTop, uLow, uSun, uDir, uFog, uDeep, uShallow; uniform sampler2D uNoise, uField; uniform vec4 uBox, uRipple; uniform float uTime, uSea, uIce, uAir; varying vec3 vW; varying float vZ;
         void main() {
           vec2 q = vW.xz, s = (q - uBox.xy) / uBox.zw;
           float sd = ${kind === 'hazard' ? 'texture2D(uField, s).r' : 'texture2D(uField, s).a'}, still = 1. - uIce;
+          // The field ends where the detail does. Beyond that the sea is open and deep.
+          vec2 past = max(abs(s - .5) - .5, 0.);
+          sd = mix(sd, -8., uSea * smoothstep(0., .035, max(past.x, past.y)));
           vec2 a = texture2D(uNoise, q * .07 + uTime * vec2(.012, .008) * still).rg - .5, b = texture2D(uNoise, q * .23 - uTime * vec2(.016, .011) * still).ba - .5;
           float r = distance(q, uRipple.xy), ring = uRipple.w * sin(r * 5. - uRipple.z * 9.) * exp(-r * .5) * smoothstep(uRipple.z * 2.6, uRipple.z * 2.6 - 1., r);
           vec3 N = normalize(vec3((a.x * .34 + b.x * .3) * (.25 + .75 * still) + ring * .3, 1., (a.y * .34 + b.y * .3) * (.25 + .75 * still)));
@@ -51,7 +54,7 @@ export function buildWater(hole, theme, fields, noise, shared) {
           c += uSun * (pow(g, 260.) * 1.1 + pow(g, 28.) * .13);
           float lap = sin(uTime * .9 + q.x * .7 + q.y * .5) * .16 + (b.x + a.y) * .5;
           c = mix(c, vec3(1.), smoothstep(-.42 + lap, -.1 + lap * .5, sd) * mix(.16, .62, uSea) * still);
-          c = mix(c, uFog, 1. - exp(-vZ * vZ * .00006));
+          c = mix(c, uFog, 1. - exp(-vZ * vZ * .00006 * uAir * uAir));
           gl_FragColor = vec4(c, 1.);
         }`,
     });

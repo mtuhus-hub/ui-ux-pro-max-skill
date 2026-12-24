@@ -9,6 +9,7 @@ import { emptyState } from '../core/state.js';
 import { strokeCall } from '../core/swing.js';
 import { cleanCue, daysText } from '../core/words.js';
 import { SwingBall } from './ball.js';
+import { freeColor } from './colors.js';
 import { HabitEditor, newId } from './habit.js';
 import { tap } from './haptics.js';
 import { Icon } from './icons.js';
@@ -30,7 +31,7 @@ const LEAST = 3, MOST = 5;
 
 export function Start() {
   const { store, today, hour, scene, open } = useApp();
-  const [step, go] = useState(0), [golf, setGolf] = useState(180), [plays, setPlays] = useState(true), [why, setWhy] = useState(null), [own, setOwn] = useState([]), [bag, setBag] = useState([]);
+  const [step, go] = useState(0), [golf, setGolf] = useState(180), [plays, setPlays] = useState(true), [why, setWhy] = useState(null), [own, setOwn] = useState([]), [bag, setBag] = useState([]), [wrong, setWrong] = useState(false);
   const next = () => { tap(); wakeSound(); go(step + 1); };
   const calm = { ...dayView(emptyState(today), today), total: 3, hazard: false };
 
@@ -38,20 +39,22 @@ export function Start() {
 
   const restore = async () => {
     const text = await pickFile('.json,application/json');
+    if (text == null) return;
     let next = null;
-    try { next = text && validate(JSON.parse(text)); } catch { /* not a backup */ }
+    try { next = validate(JSON.parse(text)); } catch { /* not JSON */ }
+    setWrong(!next);
     if (next) open(RestoreSheet, { next });
   };
   const toggle = (idea) => {
     tap();
-    setBag((b) => (b.some((h) => h.name === idea.name) ? b.filter((h) => h.name !== idea.name) : b.length < MOST ? [...b, { lay: '', time: null, id: newId(), ...idea }] : b));
+    setBag((b) => (b.some((h) => h.name === idea.name) ? b.filter((h) => h.name !== idea.name) : b.length < MOST ? [...b, { lay: '', time: null, id: newId(), ...idea, color: freeColor(b, idea.color) }] : b));
   };
   const finish = () => store.set(A.begin(store.get(), { golf: plays ? golf : null, why, habits: bag.map((h) => ({ ...h, cue: cleanCue(h.cue) })) }, today, hour, Date.now()));
 
   const steps = [
     () => html`
       <div class="start-words"><h1>Vaner, ett slag om gangen.</h1><p>Hver dag er et hull. Hver vane er et slag. Handicapet viser hvor god du er til å holde det du lover deg selv.</p></div>
-      <${Btn} kind="main" wide onClick=${next}>Slå ut<//><button class="link white" onClick=${restore}>Jeg har en sikkerhetskopi</button>`,
+      <${Btn} kind="main" wide onClick=${next}>Slå ut<//><button class="link white" onClick=${restore}>${wrong ? 'Det var ikke en kopi fra Sving. Prøv en annen fil' : 'Jeg har en sikkerhetskopi'}</button>`,
 
     () => html`
       <div class="start-panel"><h1 class="t-1">Hva spiller du til?</h1><p class="dim pretty">Golfhandicapet ditt blir målet for det andre.</p>
@@ -74,9 +77,9 @@ export function Start() {
     () => html`
       <div class="start-panel tall"><h1 class="t-1">Fyll bagen</h1><p class="dim pretty">Velg tre til fem. Alle har en liten versjon for dagene som blåser.</p>
         <div class="start-scroll">
-          <div class="group"><${Row} tone="act" lead=${html`<span class="tile add"><${Icon} name="plus" size=${20} /></span>`} title="Lag din egen" onClick=${() => open(HabitEditor, { onSave: (h) => { setOwn((o) => [...o, h]); setBag((b) => (b.length < MOST ? [...b, h] : b)); } })} />
-            ${own.map((h) => html`<${Pick} idea=${h} on=${bag.some((b) => b.name === h.name)} full=${bag.length >= MOST} onClick=${() => toggle(h)} />`)}</div>
-          ${IDEAS.map((g) => html`<${Section} title=${g.group}><div class="group">${g.items.map((i) => html`<${Pick} idea=${i} on=${bag.some((b) => b.name === i.name)} full=${bag.length >= MOST} onClick=${() => toggle(i)} />`)}</div><//>`)}
+          <div class="group"><${Row} tone="act" lead=${html`<span class="tile add"><${Icon} name="plus" size=${20} /></span>`} title="Lag din egen" onClick=${() => open(HabitEditor, { onSave: (h) => { setOwn((o) => [...o, h]); setBag((b) => (b.length < MOST ? [...b, { ...h, color: freeColor(b, h.color) }] : b)); } })} />
+            ${own.map((h) => html`<${Pick} idea=${h} on=${bag.find((b) => b.name === h.name)} full=${bag.length >= MOST} onClick=${() => toggle(h)} />`)}</div>
+          ${IDEAS.map((g) => html`<${Section} title=${g.group}><div class="group">${g.items.map((i) => html`<${Pick} idea=${i} on=${bag.find((b) => b.name === i.name)} full=${bag.length >= MOST} onClick=${() => toggle(i)} />`)}</div><//>`)}
         </div>
         <${Btn} kind="main" wide disabled=${bag.length < LEAST} onClick=${next}>${bag.length < LEAST ? `Velg ${LEAST - bag.length} til` : `Videre med ${bag.length}`}<//></div>`,
 
@@ -101,8 +104,8 @@ export function Start() {
 }
 
 const Pick = ({ idea, on, full, onClick }) => html`
-  <button class="row pick" aria-pressed=${on} disabled=${full && !on} style="--from: 63px" onClick=${onClick}>
-    <${Tile} icon=${idea.icon} color=${idea.color} /><span class="grow">${idea.name}<span class="t-sub dim" style="display:block">${idea.full}</span></span>
+  <button class="row pick" aria-pressed=${!!on} disabled=${full && !on} style="--from: 63px" onClick=${onClick}>
+    <${Tile} icon=${idea.icon} color=${(on ?? idea).color} /><span class="grow">${idea.name}<span class="t-sub dim" style="display:block">${idea.full}</span></span>
     <span class="ring">${on && html`<${Icon} name="check" size=${15} />`}</span></button>`;
 
 // One ball that does not count.

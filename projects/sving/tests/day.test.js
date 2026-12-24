@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardToSign, dayView, morning, nextUp, roundSummary } from '../js/core/day.js';
+import { cardToSign, dayView, holeAfter, morning, nextUp, roundSummary } from '../js/core/day.js';
 import * as A from '../js/core/actions.js';
 import { addDays } from '../js/core/dates.js';
 import { play, START, withHabits } from './helpers.js';
@@ -97,6 +97,14 @@ test('en fri dag er ikke noe å vekke deg med', () => {
   assert.equal(morning(s, day(2)), null);
 });
 
+test('det pausen kostet, regnes fra den siste dagen du spilte', () => {
+  const s = A.setSettings(play(withHabits(3), 'fff', '', ''), { seen: START }, 9), m = morning(s, day(3));
+  assert.equal(m.away, 2);
+  assert.equal(m.before, 540);
+  assert.equal(m.idle, 530, 'etter parret, før de tomme dagene');
+  assert.equal(m.after, 532);
+});
+
 // ---------- Scorekortet ----------
 
 test('kortet kan signeres morgenen etter det attende hullet', () => {
@@ -114,6 +122,18 @@ test('det kan også signeres samme kveld når alt er slått', () => {
 test('et signert kort kommer ikke tilbake', () => {
   const s = A.signCard(play(withHabits(3), ...rows(18)), 0, [], day(17), 5);
   assert.equal(cardToSign(s, day(18)), null);
+});
+
+test('hullet etter dagens ligger på samme bane fram til det attende', () => {
+  const s = A.chooseCourse(withHabits(3), 0, 'furumo');
+  assert.deepEqual(holeAfter(s, dayView(s, START)), { course: 'furumo', hole: 2 });
+});
+
+test('etter det attende kommer første hull på neste bane, når den er valgt', () => {
+  let s = A.chooseCourse(play(withHabits(3), ...rows(18)), 0, 'furumo');
+  assert.equal(holeAfter(s, dayView(s, day(17))), null, 'ingen bane valgt ennå');
+  s = A.chooseCourse(s, 1, 'ytterst');
+  assert.deepEqual(holeAfter(s, dayView(s, day(17))), { course: 'ytterst', hole: 1 });
 });
 
 test('oppsummeringen teller mot par og finner det beste hullet', () => {

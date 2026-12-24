@@ -18,6 +18,7 @@ const inOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const nextFrame = () => new Promise((done) => setTimeout(done, 0));
 const WIND = [0.12, 0.5, 1.25];
 const TILT = 0.46; // how far above the hole the camera goes at the end of the day, for each metre away
+const HAZE = 0.0076; // on a clear day
 const BRIGHT = 0.95, FAINT = 0.12; // the lines in the air: when they are the point, and when they are not
 
 export class Stage {
@@ -33,13 +34,13 @@ export class Stage {
     this.ratio = Math.min(window.devicePixelRatio || 1, 2);
 
     this.scene = new Scene();
-    this.scene.fog = new FogExp2('#ffffff', 0.0076);
+    this.scene.fog = new FogExp2('#ffffff', HAZE);
     this.camera = new PerspectiveCamera(40, 1, 0.12, 900);
     this.noise = noiseTexture();
-    this.shared = { time: { value: 0 }, wind: { value: WIND[1] }, hollow: { value: 0 }, cloud: { value: 1 }, ripple: { value: new Vector4(0, 0, 9, 0) } };
+    this.shared = { time: { value: 0 }, wind: { value: WIND[1] }, hollow: { value: 0 }, cloud: { value: 1 }, air: { value: 1 }, ripple: { value: new Vector4(0, 0, 9, 0) } };
     this.pixel = { value: 0.002 };
 
-    this.sky = makeSky(this.noise);
+    this.sky = makeSky(this.noise, this.shared);
     this.sun = new DirectionalLight('#fff', 3);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
@@ -95,7 +96,7 @@ export class Stage {
     parts.plants = plantAll(hole, theme, this.shared);
     parts.props = buildProps(hole);
     parts.water = buildWater(hole, theme, parts.fields, this.noise, this.shared);
-    parts.horizon = makeHorizon(theme, hole.course.id);
+    parts.horizon = makeHorizon(theme, hole.course.id, this.shared);
     parts.flag = this.makeFlag(hole, theme);
 
     this.clear();
@@ -173,6 +174,10 @@ export class Stage {
     this.parts.horizon.light(l);
     this.parts.props.glass.color.set(l.low).lerp(new Color('#4E6A7E'), 0.6).lerp(new Color('#FFC46B'), clamp(l.night * 1.4 + (l.el < 18 ? 0.45 : 0)));
   }
+
+  // Smoke and dust come and go where the hole says so, and lift when the day is done.
+  get air() { const [lo, hi] = this.hole.air; return this.done ? 1 : lerp(lo, hi, 0.5 - 0.5 * Math.cos(this.shared.time.value * 0.24)); }
+  breathe(k) { const a = this.shared.air; a.value += (this.air - a.value) * k; this.scene.fog.density = HAZE * a.value; }
 
   setWind(level) { this.windGoal = WIND[level] ?? WIND[1]; }
 
@@ -329,6 +334,7 @@ export class Stage {
 
   snap() {
     const all = this.mode === 'overview';
+    this.breathe(1);
     this.cut(all ? this.overview() : this.address(Math.min(this.strokes.length, this.total)));
     for (const t of this.tracers) t.u.uAlpha.value = all ? BRIGHT : FAINT;
   }
@@ -453,6 +459,7 @@ export class Stage {
     this.last = now;
     if (!this.reduced) s.time.value += dt;
     this.sky.u.uTime.value = s.time.value;
+    this.breathe(1 - Math.exp(-dt * 1.4));
     s.wind.value += ((this.windGoal ?? WIND[1]) - s.wind.value) * Math.min(1, dt * 1.5);
 
     if (this.job) {

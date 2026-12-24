@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as W from '../js/core/words.js';
-import * as A from '../js/core/actions.js';
 import { START, withHabits } from './helpers.js';
 
 test('dagene leses som man sier dem', () => {
@@ -70,4 +69,33 @@ test('en ferdig dag får en setning som sier hva du gjorde', () => {
   assert.equal(W.verdict(0), 'Du gjorde det du sa.');
   assert.equal(W.verdict(-1), 'Du gjorde det du sa, og det du helst ville utsette.');
   assert.equal(W.verdict(-2), 'Fem av fem i full lengde, og over vannet.');
+});
+
+test('en dag i én linje: hvor mye, i hva slags vær, og om vannet ble krysset', () => {
+  const view = (done, planned, wind = null, carried = false) => ({ planned: Array(planned).fill('x'), wind, result: { done }, strokes: carried ? [{ water: true }] : [] });
+  assert.equal(W.dayText(view(1, 5)), 'Ett av fem slag.');
+  assert.equal(W.dayText(view(0, 4)), 'Ingen av fire slag.');
+  assert.equal(W.dayText(view(4, 5, 2)), 'Fire av fem slag i kuling.');
+  assert.equal(W.dayText(view(3, 3, 0)), 'Alle tre slagene i stille vær.');
+  assert.equal(W.dayText(view(5, 5, 1, true)), 'Alle fem slagene i bris, og over vannet.');
+});
+
+test('dager som er fulle, ramses opp som man sier det', () => {
+  assert.equal(W.fullText([2]), 'Onsdag har fem slag fra før.');
+  assert.equal(W.fullText([0, 4]), 'Mandag og fredag har fem slag fra før.');
+  assert.equal(W.fullText([0, 2, 4]), 'Mandag, onsdag og fredag har fem slag fra før.');
+});
+
+test('hvor mange mulligan som er igjen, sagt med ord', () => {
+  assert.equal(W.mulligans(2), 'Du har to igjen på denne banen.');
+  assert.equal(W.mulligans(1), 'Du har én igjen på denne banen.');
+  assert.equal(W.mulligans(0), 'Du har ingen igjen på denne banen.');
+});
+
+test('den som kommer tilbake, får svar på det som stoppet sist', () => {
+  assert.equal(W.backText('streak'), 'Her er det ingen rekke å bryte. Ballen ligger der du la den.');
+  assert.equal(W.backText('nag'), 'Du fikk være i fred. Nå står ballen på tee.');
+  for (const why of ['streak', 'boring', 'nag', 'empty']) { const t = W.backText(why); assert.match(t, /\.$/); assert.ok(t.length <= 80, t); }
+  assert.equal(W.backText(null), null);
+  assert.equal(W.backText('noe annet'), null);
 });

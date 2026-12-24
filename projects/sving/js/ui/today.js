@@ -2,14 +2,14 @@
 
 import { html, useEffect, useMemo, useRef, useState } from '../../vendor/preact.js';
 import * as A from '../core/actions.js';
-import { clock, shortDate } from '../core/dates.js';
-import { cardToSign, dayView, nextUp } from '../core/day.js';
+import { clock, dateText } from '../core/dates.js';
+import { cardToSign, dayView, holeAfter, nextUp } from '../core/day.js';
 import { holeOf } from '../core/hole.js';
 import { fmtHcp, handicap, outlook, scoreName } from '../core/score.js';
-import { HOLES, MAX_PER_DAY } from '../core/state.js';
+import { MAX_PER_DAY } from '../core/state.js';
 import { bestStroke } from '../core/stats.js';
 import { strokeCall } from '../core/swing.js';
-import { bestText, cap, cueText, left as strokesLeft, moveText, verdict } from '../core/words.js';
+import { bestText, cap, cueText, left as strokesLeft, moveText, mulligans, verdict } from '../core/words.js';
 import { THEMES } from '../scene/themes.js';
 import { SwingBall } from './ball.js';
 import { tile, trace, WATER } from './colors.js';
@@ -34,7 +34,7 @@ export function Today() {
   const page = useRef(null), turn = useRef(0);
   const [picked, pick] = useState(null), [small, setSmall] = useState(null), [call, setCall] = useState(null), [busy, setBusy] = useState(false), [held, hold] = useState(null);
 
-  const nth = view.index + 1, shut = view.result.status === 'closed', finished = view.complete && !busy;
+  const nth = view.index + 1, off = ['closed', 'mulligan'].includes(view.result.status), finished = view.complete && !off && !busy;
   const isLeft = (id) => (id === 'water' ? view.water && !view.water.done : view.planned.includes(id) && !view.strokes.some((s) => s.id === id));
   const up = held ?? (picked && isLeft(picked) ? picked : nextUp(state, today, hour));
   const choose = (id) => { tap(); pick(id); setSmall(null); page.current.scrollTo({ top: 0, behavior: 'smooth' }); };
@@ -79,7 +79,7 @@ export function Today() {
     <div class="page today" ref=${page}>
       <${Hero} view=${view} hole=${hole} finished=${finished} hcp=${handicap(state, today)} call=${call} onUndo=${undo} />
       <div class="panel body">
-        ${shut ? html`<${Shut} />`
+        ${off ? html`<${Off} mull=${view.result.status === 'mulligan'} />`
           : !view.planned.length ? html`${up === 'water' && card}<${Free} />`
             : finished ? html`${up === 'water' && card}<${Finished} view=${view} />`
               : html`
@@ -89,8 +89,8 @@ export function Today() {
                 </section>
                 <${Intro} nth=${nth} view=${view} />
                 ${rest.length > 0 && html`<div class="group">${rest.map((id) => html`<${Stroke} key=${id} h=${state.habits[id]} done=${view.strokes.find((s) => s.id === id)} onPick=${() => choose(id)} />`)}</div>`}`}
-        ${!shut && up !== 'water' && html`<${Water} view=${view} nth=${nth} onPick=${() => choose('water')} />`}
-        ${!shut && !finished && left > 0 && html`<${Stakes} water=${waterOpen} />`}
+        ${!off && up !== 'water' && html`<${Water} view=${view} nth=${nth} onPick=${() => choose('water')} />`}
+        ${!off && !finished && left > 0 && html`<${Stakes} water=${waterOpen} />`}
         ${finished && html`<${After} view=${view} />`}
       </div>
     </div>`;
@@ -99,7 +99,7 @@ export function Today() {
 // ---------- The top ----------
 
 function Hero({ view, hole, finished, hcp, call, onUndo }) {
-  const { scene, open, go } = useApp(), drag = useRef(null), [menu, setMenu] = useState(null);
+  const { scene, go } = useApp(), drag = useRef(null), [menu, setMenu] = useState(null);
   const down = (e) => { if (!e.target.closest('button')) drag.current = { x: e.clientX, moved: false }; };
   const move = (e) => {
     const d = drag.current;
@@ -112,7 +112,7 @@ function Hero({ view, hole, finished, hcp, call, onUndo }) {
   };
   const stop = () => { const d = drag.current; drag.current = null; if (!d) return; if (d.moved) scene?.stage.release(); else scene?.stage.skip(); };
   return html`
-    <header class="hero" onPointerDown=${down} onPointerMove=${move} onPointerUp=${stop} onPointerCancel=${stop}>
+    <header class=${`hero ${THEMES[hole.course.id].snow || hole.air[1] > 2 ? 'pale' : ''}`} onPointerDown=${down} onPointerMove=${move} onPointerUp=${stop} onPointerCancel=${stop}>
       <div class="hero-top">
         <div class="hero-name" key=${finished}>
           <h1>${finished ? scoreName(view.result.score) : hole.name}</h1>
@@ -230,13 +230,13 @@ function Finished({ view }) {
 }
 
 function After({ view }) {
-  const { state } = useApp(), next = view.hole === HOLES ? null : holeOf({ ...view, hole: view.hole + 1 });
+  const { state } = useApp(), after = holeAfter(state, view), next = after && holeOf({ ...view, ...after });
   return html`
     ${next && html`
       <${Section} title="I morgen">
         <div class="group teaser">
-          <div class="teaser-map"><${HoleMap} course=${view.course} n=${view.hole + 1} par=${view.par} ratio=${0.8} /></div>
-          <div><h3>${next.name}</h3><p class="t-sub dim">Hull ${view.hole + 1}</p><p class="t-sub pretty">${next.note}</p></div>
+          <div class="teaser-map"><${HoleMap} course=${after.course} n=${after.hole} par=${view.par} ratio=${0.8} /></div>
+          <div><h3>${next.name}</h3><p class="t-sub dim">${after.course === view.course ? `Hull ${after.hole}` : `Hull ${after.hole} på ${next.course.name}`}</p><p class="t-sub pretty">${next.note}</p></div>
         </div>
       <//>`}
     <${Section} title="Slagene"><div class="group">${view.planned.map((id) => html`<${Stroke} h=${state.habits[id]} done=${view.strokes.find((x) => x.id === id)} />`)}</div><//>`;
@@ -253,7 +253,11 @@ function Free() {
   return html`<section class="group empty"><${Icon} name="leaf" size=${40} /><h2 class="t-3">Ingen slag på planen</h2><p class="dim balance">Hullet venter til neste gang. Handicapet står stille.</p><${Btn} kind="main" onClick=${() => open(AddToday)}>Legg til et slag i dag<//></section>`;
 }
 
-function Shut() {
-  const { state, today, act } = useApp();
-  return html`<section class="group empty"><${Icon} name="pause" size=${40} /><h2 class="t-3">Banen er stengt</h2><p class="dim balance">Siden ${shortDate(A.closedSince(state, today) ?? today)}. Handicapet står stille til du åpner.</p><${Btn} kind="main" onClick=${() => act((s, t) => A.openCourse(s, today, t))}>Åpne banen<//></section>`;
+// Nothing to hit today: the course is closed, or the day has been struck from the card.
+function Off({ mull }) {
+  const { state, today, act } = useApp(), since = A.closedSince(state, today), left = A.mulligansLeft(state, today);
+  if (mull) return html`<section class="group empty"><${Icon} name="arrow-clockwise" size=${40} /><h2 class="t-3">Mulligan</h2><p class="dim balance">Dagen er strøket, og hullet spilles på nytt i morgen. ${mulligans(left)}</p>
+    <${Btn} kind="main" onClick=${() => { tap(); act((s, t) => A.toggleMulligan(s, today, t)); }}>Spill likevel<//></section>`;
+  return html`<section class="group empty"><${Icon} name="pause" size=${40} /><h2 class="t-3">Banen er stengt</h2><p class="dim balance">${since && since < today ? `Siden ${dateText(since)}. ` : ''}Handicapet står stille til du åpner.</p>
+    <${Btn} kind="main" onClick=${() => { tap(); act((s, t) => A.openCourse(s, today, t)); }}>Åpne banen<//></section>`;
 }

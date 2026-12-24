@@ -67,6 +67,14 @@ Handicapet følger mønsteret fra det gamle EGA-systemet:
 - Språket er en god caddies: kort, tørt og konkret. Ingen utropstegn, ingen emojier,
   ingen peptalk.
 - Caddien er regler over egne tall. Ingen språkmodell, ingenting sendes noe sted.
+- Hullnotatene lover ikke noe bildet ikke viser. De nevner heller ikke lengden, for
+  den følger antall vaner den dagen. Står det tåke eller støv i teksten, er det tåke
+  eller støv i luften, og den letter når dagen er spilt.
+- Hvit tekst over himmelen ligger på et mørkt slør som er dypere der himmelen er lys.
+  Målt på åtte himler er kontrasten 4,5 til 1 eller bedre midt på skalaen, og 3,6
+  på de lyseste flekkene.
+- Spørsmålet om hva som stoppet deg sist, stilles én gang og brukes igjen når du er
+  tilbake etter noen tomme dager.
 
 ## Hvordan det bygges
 

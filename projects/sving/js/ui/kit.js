@@ -145,7 +145,12 @@ export function Segmented({ options, value, label, onChange }) {
 const STEP = 42;
 function Wheel({ items, index, label, onChange }) {
   const ref = useRef(null), last = useRef(index);
-  useLayoutEffect(() => { ref.current.scrollTop = index * STEP; }, []);
+  // Inside a sheet the wheel has no height until the sheet is open, so it waits for that.
+  useLayoutEffect(() => {
+    const el = ref.current, seen = new ResizeObserver(() => { if (el.clientHeight) { el.scrollTop = index * STEP; seen.disconnect(); } });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
   const scroll = () => {
     const i = Math.max(0, Math.min(items.length - 1, Math.round(ref.current.scrollTop / STEP)));
     if (i === last.current) return;

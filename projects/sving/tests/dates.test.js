@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayKey, addDays, diffDays, weekday, longDate, shortDate, relDay } from '../js/core/dates.js';
+import { dayKey, addDays, diffDays, weekday, longDate, shortDate, relDay, dateText } from '../js/core/dates.js';
 
 test('dagen varer til klokka fire om natta', () => {
   assert.equal(dayKey(new Date(2027, 0, 5, 3, 59)), '2027-01-04');
@@ -39,4 +39,8 @@ test('nære dager får navn', () => {
   assert.equal(relDay('2027-01-03', '2027-01-04'), 'i går');
   assert.equal(relDay('2027-01-01', '2027-01-04'), 'fredag');
   assert.equal(relDay('2026-12-20', '2027-01-04'), '20. des.');
+});
+
+test('en dato skrevet helt ut, uten år', () => {
+  assert.equal(dateText('2027-04-08'), '8. april');
 });

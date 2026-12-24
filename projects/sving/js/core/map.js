@@ -29,7 +29,7 @@ function seaOutline(h, w) {
 // The frame has the proportions of the card it sits on, with the whole hole inside it.
 export function holeMap(h, { ratio = 0.62, pad = 5.5 } = {}) {
   const line = Array.from({ length: 21 }, (_, i) => h.at(i / 20));
-  const xs = line.map((p) => p.x), z0 = Math.min(...line.map((p) => p.z)) - pad, z1 = 4;
+  const xs = line.map((p) => p.x), z0 = Math.min(...line.map((p) => p.z)) - pad - 2, z1 = 4;
   let tall = z1 - z0, wide = Math.max(tall * ratio, Math.max(...xs) - Math.min(...xs) + pad * 2.2);
   tall = Math.max(tall, wide / ratio);
   const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cz = (z0 + z1) / 2;

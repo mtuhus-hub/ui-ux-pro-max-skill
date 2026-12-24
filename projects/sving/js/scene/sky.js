@@ -5,16 +5,16 @@ import { rgb } from './themes.js';
 const v3 = (hex) => new Vector3(...rgb(hex));
 
 // The sky, the water and the horizon are painted in screen colours, so they always meet without a seam.
-export function makeSky(noise) {
+export function makeSky(noise, shared) {
   const u = {
     uTop: { value: new Vector3() }, uMid: { value: new Vector3() }, uLow: { value: new Vector3() }, uSun: { value: new Vector3() }, uDir: { value: new Vector3(0, 1, 0) },
-    uSize: { value: 1 }, uClouds: { value: 0.5 }, uNight: { value: 0 }, uTime: { value: 0 }, uNoise: { value: noise },
+    uSize: { value: 1 }, uClouds: { value: 0.5 }, uNight: { value: 0 }, uTime: { value: 0 }, uNoise: { value: noise }, uAir: shared.air,
   };
   const m = new ShaderMaterial({
     uniforms: u, depthWrite: false, depthTest: false, side: DoubleSide,
     vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
     fragmentShader: `
-      uniform vec3 uTop, uMid, uLow, uSun, uDir; uniform float uSize, uClouds, uNight, uTime; uniform sampler2D uNoise; varying vec3 vD;
+      uniform vec3 uTop, uMid, uLow, uSun, uDir; uniform float uSize, uClouds, uNight, uTime, uAir; uniform sampler2D uNoise; varying vec3 vD;
       void main() {
         vec3 d = normalize(vD); float h = max(d.y, 0.);
         vec3 c = mix(uLow, uMid, smoothstep(0., .13, h));
@@ -27,6 +27,7 @@ export function makeSky(noise) {
         vec3 lit = mix(vec3(1.), mix(uSun, uLow, .35), .35) * mix(1., .62, uNight);
         c = mix(c, lit, cloud * .62);
         c += uSun * smoothstep(.99955 - uSize * .0007, .99985 - uSize * .0007, s) * (1. - uNight);
+        c = mix(c, uLow, clamp((uAir - 1.) * .24, 0., .96) * (1. - .7 * smoothstep(.12, .8, h)));
         c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;
         gl_FragColor = vec4(c, 1.);
       }`,
@@ -50,7 +51,7 @@ const SKYLINE = {
   mesas: (n, a, k) => { const v = n(Math.cos(a) * 2.8 + k * 6, Math.sin(a) * 2.8); return 1.5 + k * 1.5 + smooth(0.08, 0.17, v) * (9 + k * 5) + smooth(0.34, 0.4, v) * (4 + k * 2) + n(Math.cos(a) * 14, Math.sin(a) * 14) * 0.7; },
 };
 
-export function makeHorizon(theme, seed) {
+export function makeHorizon(theme, seed, shared) {
   const group = new Group(), n = noise2('hills' + seed), line = SKYLINE[theme.hills.kind], N = 420, ROWS = 12, mats = [];
   theme.hills.colors.forEach((hex, k) => {
     const R = 120 + k * 45, pos = [], col = [], up = [], index = [], base = rgb(hex), snow = theme.hills.snow && rgb(theme.hills.snow);
@@ -72,9 +73,9 @@ export function makeHorizon(theme, seed) {
     g.setIndex(index);
     const m = new ShaderMaterial({
       side: DoubleSide, depthWrite: false, transparent: true,
-      uniforms: { uLow: { value: new Vector3() }, uTint: { value: new Vector3(1, 1, 1) }, uFar: { value: 0.3 + k * 0.2 } },
+      uniforms: { uLow: { value: new Vector3() }, uTint: { value: new Vector3(1, 1, 1) }, uFar: { value: 0.3 + k * 0.2 }, uAir: shared.air },
       vertexShader: 'attribute vec3 color; attribute float aUp; varying vec3 vC; varying float vU; void main() { vC = color; vU = aUp; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'uniform vec3 uLow, uTint; uniform float uFar; varying vec3 vC; varying float vU; void main() { gl_FragColor = vec4(mix(vC * uTint, uLow, clamp(uFar + .5 * exp(-vU * 3.2), 0., 1.)), smoothstep(.0, .22, vU)); }',
+      fragmentShader: 'uniform vec3 uLow, uTint; uniform float uFar, uAir; varying vec3 vC; varying float vU; void main() { gl_FragColor = vec4(mix(vC * uTint, uLow, clamp(uFar + .5 * exp(-vU * 3.2) + (uAir - 1.) * .3, 0., 1.)), smoothstep(.0, .22, vU)); }',
     });
     const mesh = new Mesh(g, m);
     mesh.renderOrder = 3 - k;

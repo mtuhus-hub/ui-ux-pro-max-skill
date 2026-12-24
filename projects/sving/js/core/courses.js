@@ -8,8 +8,9 @@
 //   v     water: ['pond', along, side, size], ['creek', along, slant], ['sea', side, gap]
 //   o     things that stand there: [kind, along, side]
 //   d     how close the trees stand, 1 is normal
+//   a     how thick the air is, 1 is clear: it drifts between the two
 
-const hole = (name, note, shape = {}) => ({ name, note, p: [0, 0, 0], w: 1, r: 0, s: [], v: [], o: [], d: 1, ...shape });
+const hole = (name, note, shape = {}) => ({ name, note, p: [0, 0, 0], w: 1, r: 0, s: [], v: [], o: [], d: 1, a: [1, 1], ...shape });
 
 export const COURSES = [
   {
@@ -17,14 +18,14 @@ export const COURSES = [
     holes: [
       hole('Utslaget', 'Bredt og snilt. Du trenger ikke å slå hardt på den første.', { p: [0.02, 0.05, 0.06], w: 1.3, r: -1.2, s: [[0.94, 1.5, 1]] }),
       hole('Tjernet', 'Vannet ser større ut fra tee enn det er.', { p: [-0.03, -0.06, -0.04], v: [['pond', 0.72, 1.9, 1.5]], s: [[0.95, -1.6, 0.9]] }),
-      hole('Maurtua', 'Kort hull. Små skritt, mange av dem.', { p: [0.03, 0.02, -0.03], w: 0.95, r: 0.8, s: [[0.93, 1.4, 0.7], [0.95, -1.5, 0.7], [0.88, -1.4, 0.6]] }),
-      hole('Storsvingen', 'Du ser ikke flagget herfra. Slå mot svingen likevel.', { p: [-0.05, 0.05, 0.34], w: 1.05, s: [[0.56, -1.25, 1.2], [0.95, 1.5, 0.9]] }),
+      hole('Maurtua', 'Små skritt, og mange av dem. Det er hele planen.', { p: [0.03, 0.02, -0.03], w: 0.95, r: 0.8, s: [[0.93, 1.4, 0.7], [0.95, -1.5, 0.7], [0.88, -1.4, 0.6]] }),
+      hole('Storsvingen', 'Fairwayen svinger. Slå mot svingen, ikke mot flagget.', { p: [-0.05, 0.05, 0.34], w: 1.05, s: [[0.56, -1.25, 1.2], [0.95, 1.5, 0.9]] }),
       hole('Bekkefaret', 'Bekken går på tvers. Legg opp hvis du er i tvil.', { p: [0.04, 0.02, 0.08], v: [['creek', 0.6, 0.35]], o: [['bridge', 0.6, 0]], s: [[0.95, 1.5, 0.8]] }),
       hole('Kneika', 'Oppover. En kølle mer enn du tror.', { p: [0.05, 0.1, 0.08], r: 3.4, s: [[0.9, -1.4, 1.1], [0.92, 1.4, 0.8]] }),
       hole('Rådyrtråkket', 'Stå stille et sekund før du slår.', { p: [0.08, 0, -0.14], w: 0.9, d: 1.2, s: [[0.95, 1.5, 0.8]] }),
       hole('Stillheten', 'Ingen ser på. Det er her det teller.', { p: [0, -0.02, 0], w: 0.95, d: 1.35 }),
       hole('Halvveis', 'Vaffel i klubbhuset. Så ni til.', { p: [-0.04, -0.12, -0.2], r: 0.6, o: [['lodge', 0.99, 3.4]], s: [[0.9, 1.4, 1], [0.95, -1.5, 0.7]] }),
-      hole('Langsletta', 'Langt, men ingenting i veien.', { p: [0.01, 0.02, 0.03], w: 1.35, d: 0.7, s: [[0.6, 1.3, 1], [0.7, -1.3, 1]] }),
+      hole('Langsletta', 'Flatt og rett fram. Kjedelig vinner oftere enn du tror.', { p: [0.01, 0.02, 0.03], w: 1.35, d: 0.7, s: [[0.6, 1.3, 1], [0.7, -1.3, 1]] }),
       hole('Tiurleiken', 'Tidlig start lønner seg her.', { p: [0.1, 0.12, 0], w: 0.95, r: 1.2, d: 1.15, s: [[0.94, -1.5, 0.9]] }),
       hole('Den skakke furua', 'Den har stått skjevt i hundre år og klart seg fint.', { p: [-0.02, 0.04, 0.12], o: [['leaning', 0.62, 1.5]], s: [[0.95, -1.4, 0.8]] }),
       hole('Blåbærlia', 'Her mister folk baller fordi de ser på noe annet.', { p: [0.06, 0.14, 0.22], r: 1.6, s: [[0.55, -1.2, 0.9], [0.95, 1.5, 0.8]] }),
@@ -32,7 +33,7 @@ export const COURSES = [
       hole('Gapahuken', 'Ly for vinden. Bruk det.', { p: [0.02, -0.08, -0.2], o: [['shelter', 0.6, 2.1]], d: 1.2, s: [[0.95, 1.5, 0.9]] }),
       hole('Nåløyet', 'Trang åpning. Rett er bedre enn langt.', { p: [0, 0, 0.02], w: 0.72, d: 1.4 }),
       hole('Kveldssola', 'Sola i øynene. Stol på svingen.', { p: [0.05, 0.08, 0.04], r: -1.6, s: [[0.6, 1.3, 1.1], [0.62, -1.4, 0.8], [0.95, 1.5, 0.8]] }),
-      hole('Klubbhuset', 'Folk på terrassen. Slå som på hull 8.', { p: [0.04, 0, -0.08], w: 1.15, v: [['pond', 0.86, -2.3, 1.3]], o: [['lodge', 1.02, 3.2]], s: [[0.93, 1.45, 1.1]] }),
+      hole('Klubbhuset', 'Alle i klubbhuset ser deg. Slå som på hull 8.', { p: [0.04, 0, -0.08], w: 1.15, v: [['pond', 0.86, -2.3, 1.3]], o: [['lodge', 1.02, 3.2]], s: [[0.93, 1.45, 1.1]] }),
     ],
   },
   {
@@ -55,7 +56,7 @@ export const COURSES = [
       hole('Stormkasta', 'Slå lavt når det blåser. Lite er nok.', { p: [0, -0.04, 0.06], w: 0.85, v: [['sea', 1, 5]], s: [[0.6, 1.2, 0.8], [0.66, -1.2, 0.8], [0.94, -1.5, 0.8]] }),
       hole('Fjæra', 'Det blir bredere når vannet går ut. Ikke vent på det.', { p: [0.06, 0.16, 0.3], v: [['sea', 1, 2.6]], s: [[0.5, -1.3, 1], [0.95, -1.5, 0.8]] }),
       hole('Siste båt', 'Den går når den går. Vær på brygga.', { p: [-0.02, -0.1, -0.24], v: [['sea', -1, 3.2]], o: [['boat', 0.72, -2.6]], s: [[0.93, 1.45, 0.9]] }),
-      hole('Kaia', 'Folk på kaia. De fleste ser på måkene.', { p: [0.03, 0.02, 0.04], w: 1.15, v: [['sea', -1, 4]], o: [['boathouse', 1.04, 3], ['boathouse', 1.0, 4.1], ['boat', 0.95, -3]], s: [[0.94, 1.45, 0.9], [0.6, 1.25, 0.9]] }),
+      hole('Kaia', 'De fleste på kaia ser på måkene. Slå i fred.', { p: [0.03, 0.02, 0.04], w: 1.15, v: [['sea', -1, 4]], o: [['boathouse', 1.04, 3], ['boathouse', 1.0, 4.1], ['boat', 0.95, -3]], s: [[0.94, 1.45, 0.9], [0.6, 1.25, 0.9]] }),
     ],
   },
   {
@@ -89,7 +90,7 @@ export const COURSES = [
       hole('Harespor', 'Fram, fram, tilbake, fram. Det er også fram.', { p: [0.12, -0.06, 0.08], s: [[0.94, 1.5, 0.7]] }),
       hole('Blåtimen', 'Lyset varer en time. Det holder til et slag.', { p: [-0.04, -0.12, -0.1], r: 0.8, s: [[0.94, 1.5, 0.8]] }),
       hole('Skiløypa', 'Sporet er lettest når du har gått det før.', { p: [0.06, 0.14, 0.12], w: 0.9, d: 1.2 }),
-      hole('Frostrøyk', 'Du ser ti meter. Det er nok til neste slag.', { p: [0, 0.03, -0.03], v: [['creek', 0.62, -0.2]], o: [['bridge', 0.62, 0]] }),
+      hole('Frostrøyk', 'Du ser ti meter. Det er nok til neste slag.', { p: [0, 0.03, -0.03], a: [5, 5], v: [['creek', 0.62, -0.2]], o: [['bridge', 0.62, 0]] }),
       hole('Granskogen', 'Grener tunge av snø. De slipper den når det er nok.', { p: [-0.06, -0.02, 0.1], w: 0.85, d: 1.5, s: [[0.95, -1.5, 0.7]] }),
       hole('Kulda', 'Det er ikke for kaldt. Det er bare kaldt.', { p: [0.03, 0.08, 0.02], s: [[0.6, 1.25, 0.9], [0.94, -1.5, 0.8]] }),
       hole('Varmestua', 'Halvveis. Kakao, og votter på ovnen.', { p: [-0.02, 0.06, 0.18], o: [['cabin', 0.98, -3]], s: [[0.94, 1.5, 0.8]] }),
@@ -140,7 +141,7 @@ export const COURSES = [
       hole('Middagsheten', 'Legg opp i skyggen. Det teller like mye.', { p: [0.03, 0.08, 0.04], w: 1.05, d: 0.7, s: [[0.94, -1.5, 0.9]] }),
       hole('Skyggen', 'Halvveis. Is i glasset, hatten på knaggen.', { p: [-0.03, -0.1, -0.2], o: [['palm', 0.98, 2.6], ['palm', 1.02, 2.9], ['palm', 0.95, 3]], s: [[0.94, -1.5, 0.8]] }),
       hole('Agaven', 'Blomstrer én gang etter tretti år. Vann den uansett.', { p: [0.05, 0.03, -0.08], d: 1.2, s: [[0.94, 1.5, 0.9]] }),
-      hole('Støvføyka', 'Vent til du ser flagget igjen. Det går over.', { p: [-0.02, 0.06, 0.2], s: [[0.56, -1.25, 1], [0.95, 1.5, 0.8]] }),
+      hole('Støvføyka', 'Vent til du ser flagget igjen. Det går over.', { p: [-0.02, 0.06, 0.2], a: [1.2, 6], s: [[0.56, -1.25, 1], [0.95, 1.5, 0.8]] }),
       hole('Klapperslangen', 'Den sier fra først. Hør etter.', { p: [0.12, -0.08, 0.06], w: 0.95, s: [[0.95, -1.5, 0.8]] }),
       hole('Platåberget', 'Flatt på toppen. Handicap gjør det samme iblant.', { p: [0.02, 0.04, 0.06], r: 2.6, o: [['mesa', 1.3, -3.2], ['mesa', 1.5, 2.8]], s: [[0.94, 1.5, 0.8]] }),
       hole('Solsteiken', 'Drikk før du er tørst.', { p: [-0.06, -0.02, 0.04], w: 1.1, d: 0.6, s: [[0.6, 1.25, 0.9], [0.94, -1.5, 0.8]] }),

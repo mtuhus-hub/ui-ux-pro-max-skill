@@ -73,7 +73,14 @@ export function Root({ store, waiting }) {
   // ---------- The scene ----------
 
   useEffect(() => { scene?.light(hour); }, [scene, Math.round(hour * 4)]);
-  useEffect(() => { if (scene) scene.lift = begun ? 0 : 0.2; }, [scene, begun]);
+  // The words of the start cover more of a short screen, so there the ball goes further up.
+  useEffect(() => {
+    if (!scene) return;
+    const lift = () => { scene.lift = begun ? 0 : Math.min(0.4, 0.2 + Math.max(0, 780 - innerHeight) / 1300); };
+    lift();
+    addEventListener('resize', lift);
+    return () => removeEventListener('resize', lift);
+  }, [scene, begun]);
   useEffect(() => {
     if (!scene) return;
     const live = () => { scene.live = !document.hidden && !sheets.length && (!begun || tab === 'today'); };

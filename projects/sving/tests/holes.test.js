@@ -110,3 +110,16 @@ test('hvert hull kan tegnes som kart', () => {
     assert.ok(0 > x && 0 < x + w && 0 < z + h, 'utslaget er innenfor kartet');
   });
 });
+
+test('lufta er tykk der hullet sier det, og klar ellers', () => {
+  const hazy = [];
+  every((c, n) => { const { air } = makeHole(c.id, n, 4); if (air[1] > 1) hazy.push(c.holes[n - 1].name); });
+  assert.deepEqual(hazy, ['Frostrøyk', 'Støvføyka']);
+  const smoke = makeHole('rimfrost', 6, 4).air, dust = makeHole('rodsand', 11, 4).air;
+  assert.equal(smoke[0], smoke[1], 'frostrøyken ligger der hele tiden');
+  assert.ok(dust[0] < 2 && dust[1] > dust[0] * 2, 'støvet kommer og går over');
+});
+
+test('ingen beskjed sier hvor langt hullet er, for det bestemmer antall vaner', () => {
+  every((c, n) => { const { name, note } = c.holes[n - 1]; assert.doesNotMatch(note, /kort hull|langt hull|^langt,/i, name); });
+});

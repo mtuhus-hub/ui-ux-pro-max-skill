@@ -5,7 +5,7 @@ import * as A from '../core/actions.js';
 import { shortDate, WEEKDAYS } from '../core/dates.js';
 import { habitStats, lately, typicalTime } from '../core/stats.js';
 import { MAX_IN_BAG } from '../core/state.js';
-import { cleanCue, cueText, daysText } from '../core/words.js';
+import { cleanCue, cueText, daysText, fullText } from '../core/words.js';
 import { COLORS, freeColor, tile } from './colors.js';
 import { tap } from './haptics.js';
 import { HABIT_ICONS, Icon } from './icons.js';
@@ -59,7 +59,7 @@ export const newId = () => `h${Date.now().toString(36)}${(made++).toString(36)}`
 // With onSave the habit is handed back instead of going straight in the bag.
 export function HabitEditor({ id, idea, onSave, onClose }) {
   const { state, today, act } = useApp(), old = id ? state.habits[id] : null;
-  const [h, set] = useState(() => old ?? { id: newId(), name: '', full: '', lay: '', cue: '', time: null, slot: 0, days: 127, icon: 'star', color: freeColor(state.habits), ...idea });
+  const [h, set] = useState(() => old ?? { id: newId(), name: '', full: '', lay: '', cue: '', time: null, slot: 0, days: 127, icon: 'star', ...idea, color: freeColor(state.habits, idea?.color) });
   const put = (patch) => set((x) => ({ ...x, ...patch }));
   const wrong = A.problem(state, h), full = wrong?.full ?? [], ok = h.name.trim() && h.days && !wrong;
   const save = (leave) => {
@@ -69,7 +69,7 @@ export function HabitEditor({ id, idea, onSave, onClose }) {
     leave();
   };
   const why = wrong?.bag ? `Bagen er full. Det er plass til ${MAX_IN_BAG} køller, akkurat som i golf.`
-    : full.length ? `${full.map((d) => WEEKDAYS[d]).join(' og ')} har fem slag fra før.`.replace(/^./, (c) => c.toUpperCase()) : !h.days ? 'Velg minst én dag.' : null;
+    : full.length ? fullText(full) : !h.days ? 'Velg minst én dag.' : null;
 
   return html`
     <${Sheet} title=${old ? 'Endre vane' : 'Ny vane'} size="tall" onClose=${onClose}

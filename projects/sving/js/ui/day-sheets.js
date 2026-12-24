@@ -6,7 +6,7 @@ import { addDays, longDate, parse, relDay } from '../core/dates.js';
 import { dayView } from '../core/day.js';
 import { byOrder } from '../core/schedule.js';
 import { scoreName } from '../core/score.js';
-import { cap, toPar } from '../core/words.js';
+import { cap, dayText, mulligans } from '../core/words.js';
 import { WATER } from './colors.js';
 import { tap } from './haptics.js';
 import { Icon } from './icons.js';
@@ -80,7 +80,7 @@ export function DaySheet({ day, onClose }) {
     <${Sheet} title=${cap(longDate(day))} onClose=${onClose} size="tall">
       <section class="group done-card">
         ${status === 'played' ? html`<${Slip} hole=${view.hole} score=${score} par=${view.par} />` : html`<span class="tile off big"><${Icon} name=${mull ? 'arrow-clockwise' : 'minus'} size=${26} /></span>`}
-        <div><h2>${status === 'played' ? scoreName(score) : STOOD[status][0]}</h2><p class="t-sub dim">${status === 'played' ? toPar(score) : STOOD[status][1]}</p></div>
+        <div><h2>${status === 'played' ? scoreName(score) : STOOD[status][0]}</h2><p class="t-sub dim">${status === 'played' ? dayText(view) : STOOD[status][1]}</p></div>
       </section>
       ${view.planned.length > 0 && html`
         <${Section} title="Slagene" foot=${locked && 'Kortet er levert. Da står det.'}>
@@ -95,7 +95,7 @@ export function DaySheet({ day, onClose }) {
           onInput=${(e) => setNote(e.currentTarget.value)} onBlur=${() => { if (note.trim() !== view.note) act((s, t) => A.setNote(s, day, note, t)); }}></textarea></label></div>
       <//>
       ${!locked && day < today && (mull || free > 0) && view.planned.length > 0 && html`
-        <${Section} foot=${`Mulligan stryker dagen, og hullet spilles på nytt. Du har ${free} igjen på denne banen.`}>
+        <${Section} foot=${`Mulligan stryker dagen, og hullet spilles på nytt. ${mulligans(free)}`}>
           <div class="group"><${Row} tone="act" title=${mull ? 'Ta tilbake mulliganen' : 'Ta mulligan'} onClick=${() => { tap(); act((s, t) => A.toggleMulligan(s, day, t)); }} /></div><//>`}
     <//>`;
 }
@@ -106,7 +106,7 @@ export function HoleSheet({ course, info, n, par, day, onClose }) {
   const { state, today, open } = useApp(), view = day ? dayView(state, day) : null;
   return html`
     <${Sheet} title=${`Hull ${n}`} onClose=${onClose}>${(leave) => html`
-      <div class="hole-map"><${HoleMap} course=${course} n=${n} par=${par} ratio=${0.92} hazard=${!!view?.hazard} /></div>
+      <div class="hole-map"><${HoleMap} course=${course} n=${n} par=${par} ratio=${1.08} hazard=${!!view?.hazard} /></div>
       <div class="hole-text"><h2 class="t-1">${info.name}</h2><p class="dim pretty">${info.note}</p></div>
       ${view && html`
         <div class="group">

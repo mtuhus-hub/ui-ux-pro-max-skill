@@ -11,7 +11,6 @@ import { around, cap, days as inDays } from '../core/words.js';
 import { DaySheet, WaterSheet } from './day-sheets.js';
 import { Dots, HabitEditor, HabitSheet, percent } from './habit.js';
 import { tap } from './haptics.js';
-import { Icon } from './icons.js';
 import { Btn, Page, Row, Section, Segmented, Sheet, Tile, useApp, useWidth } from './kit.js';
 import { HandicapSheet } from './sheets.js';
 
@@ -111,7 +110,7 @@ function Goal({ now, goal }) {
 // ---------- The caddie ----------
 
 function Tip({ tip }) {
-  const { state, today, act, open, go } = useApp(), a = tip.action;
+  const { today, act, open, go } = useApp(), a = tip.action;
   const quiet = () => act((s, t) => A.dismissTip(s, tip.id, today, t));
   const follow = () => {
     tap();

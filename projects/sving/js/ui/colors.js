@@ -15,8 +15,9 @@ export const WATER = { trace: '#9BE7FF', tile: '#1A7FB0' };
 export const trace = (c) => (COLORS[c] ?? COLORS.hvit).trace;
 export const tile = (c) => (COLORS[c] ?? COLORS.hvit).tile;
 
-// A colour for a new habit: the one that is used the least.
-export function freeColor(habits) {
-  const used = Object.values(habits).filter((h) => !h.to).map((h) => h.color);
-  return Object.keys(COLORS).map((c, i) => ({ c, n: used.filter((u) => u === c).length, i })).sort((a, b) => a.n - b.n || a.i - b.i)[0].c;
+// A colour for a new habit: the one it comes with if nobody has it, else the one that is used the least.
+export function freeColor(habits, wish) {
+  const used = Object.values(habits).filter((h) => !h.to).map((h) => h.color), count = (c) => used.filter((u) => u === c).length;
+  if (wish && !count(wish)) return wish;
+  return Object.keys(COLORS).reduce((a, b) => (count(b) < count(a) ? b : a));
 }

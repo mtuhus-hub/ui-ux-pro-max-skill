@@ -26,6 +26,15 @@ export function cueText({ cue, slot, time }) {
   return at ? cap(at) : SLOTS[slot];
 }
 
+const AIR = ['stille vær', 'bris', 'kuling'];
+
+// A whole day in one line, for the card.
+export function dayText({ planned, result, wind, strokes }) {
+  const all = planned.length, n = result.done, hit = n === all ? `Alle ${word(all)} slagene` : `${{ 0: 'Ingen', 1: 'Ett' }[n] ?? cap(word(n))} av ${word(all)} slag`;
+  return `${hit}${wind == null ? '' : ` i ${AIR[wind]}`}${strokes.some((s) => s.water) ? ', og over vannet' : ''}.`;
+}
+
+export const fullText = (days) => `${cap(list(days.map((d) => WEEKDAYS[d])))} har fem slag fra før.`;
 export const cleanCue = (s) => s.trim().replace(/^etter\s+/i, '').replace(/\.$/, '');
 
 export const toPar = (n) => (n === 0 ? 'På par' : `${cap(word(Math.abs(n)))} ${n < 0 ? 'under' : 'over'} par`);
@@ -33,6 +42,7 @@ export const toPar = (n) => (n === 0 ? 'På par' : `${cap(word(Math.abs(n)))} ${
 export const verdict = (n) => (n < -1 ? 'Fem av fem i full lengde, og over vannet.' : n < 0 ? 'Du gjorde det du sa, og det du helst ville utsette.' : 'Du gjorde det du sa.');
 export const plus = (n) => (n === 0 ? 'Par' : n < 0 ? `−${-n}` : `+${n}`);
 export const left = (n) => (n === 1 ? 'Ett slag igjen' : `${cap(word(n))} slag igjen`);
+export const mulligans = (n) => `Du har ${n ? word(n) : 'ingen'} igjen på denne banen.`;
 export const days = (n) => (n === 1 ? 'én dag' : `${word(n)} dager`);
 
 export function bestText(best, state) {
@@ -58,6 +68,15 @@ export function awayText({ away, before, after }) {
   if (away === 1) return `I går ble hullet stående. ${moved}`;
   return `Banen har stått tom i ${word(away)} dager. ${moved}${before === after ? '' : ' Det er alt.'}`;
 }
+
+// What stopped you the last time, answered on the day it matters: when you are back after some empty days.
+const BACK = {
+  streak: 'Her er det ingen rekke å bryte. Ballen ligger der du la den.',
+  boring: 'Det venter et hull du ikke har spilt ferdig.',
+  nag: 'Du fikk være i fred. Nå står ballen på tee.',
+  empty: 'Det du gjorde før pausen, ligger fortsatt i handicapet.',
+};
+export const backText = (why) => BACK[why] ?? null;
 
 export const moveText = (now, next) => (now === next ? `Handicapet blir stående på ${fmtHcp(now)}.` : `Handicapet går fra ${fmtHcp(now)} til ${fmtHcp(next)} i morgen tidlig.`);
 

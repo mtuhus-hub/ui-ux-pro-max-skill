@@ -10,7 +10,7 @@ import { fmtHcp, scoreName } from '../core/score.js';
 import { emptyState, HOLES } from '../core/state.js';
 import { bestStroke } from '../core/stats.js';
 import { validate } from '../core/sync.js';
-import { awayText, bestText, toPar } from '../core/words.js';
+import { awayText, backText, bestText, toPar } from '../core/words.js';
 import { isSigned, Scorecard, SignaturePad } from './card.js';
 import { Cover, statusOf } from './course.js';
 import { WINDS } from './day-sheets.js';
@@ -23,16 +23,17 @@ import { clap, wakeSound } from './sound.js';
 // ---------- The morning after ----------
 
 export function MorningSheet({ report, card, onward, onClose }) {
-  const { state, today, act } = useApp(), { played, hole, before, after, away } = report, day = played && state.days[played.key];
+  const { state, today, act } = useApp(), { played, hole, before, after, away, idle } = report, day = played && state.days[played.key];
   const best = played && bestText(bestStroke(state, played.key), state), moved = after - before, wind = state.days[today]?.wind ?? null, nth = Object.keys(state.days).length;
-  const plan = state.days[today]?.plan?.length > 0;
+  const plan = state.days[today]?.plan?.length > 0, back = away > 1 && backText(state.settings.why);
   return html`
     <${Sheet} title=${away ? 'Velkommen ut igjen' : 'God morgen'} onClose=${() => { onClose(); onward(); }}>${(leave) => html`
-      ${played && html`
+      ${back && html`<h2 class="t-1 balance back">${back}</h2>`}
+      ${played && !back && html`
         <section class="morning-top"><${Slip} hole=${hole} score=${played.score} par=${Math.max(3, Math.min(5, played.planned))} />
           <h2 class="t-1">${scoreName(played.score)} på hull ${hole}</h2>${best && html`<p class="dim balance">${best.name === 'Over vannet' ? best.why : `${best.name}. ${best.why}`}</p>`}</section>`}
       <section class="group morning-hcp"><p class="dim">Handicap</p><p class="hcp-now"><${Rolling} from=${before} to=${after} format=${fmtHcp} /></p>
-        <p class="dim balance">${away ? awayText({ away, before, after }) : moved < 0 ? `Ned ${fmtHcp(-moved)} siden sist.` : moved > 0 ? `Opp ${fmtHcp(moved)}. Den tåler det.` : 'Uendret. Bufferen tok den.'}</p></section>
+        <p class="dim balance">${away ? awayText({ away, before: idle, after }) : moved < 0 ? `Ned ${fmtHcp(-moved)} siden sist.` : moved > 0 ? `Opp ${fmtHcp(moved)}. Den tåler det.` : 'Uendret. Bufferen tok den.'}</p></section>
       ${day?.note && html`<div class="group"><${Row} title=${`«${day.note}»`} /></div>`}
       ${nth >= 4 && plan && html`<${Section} title="Hvordan er det ute i dag?"><${Segmented} label="Vind" options=${WINDS.map((w, value) => ({ value, label: w.name }))} value=${wind} onChange=${(v) => act((s, t) => A.setWind(s, today, v, t))} /><//>`}
       <${Btn} kind="main" wide icon=${card != null ? 'signature' : null} onClick=${() => { wakeSound(); tap(); leave(); }}>${card != null ? 'Signer kortet' : 'Til dagens hull'}<//>`}
@@ -46,13 +47,13 @@ export function SignSheet({ round, done, onClose }) {
   const under = sum.score <= 0;
   const sign = (leave) => { act((s, t) => A.signCard(s, round, ink, sum.last, t)); double(); clap(under ? 12 : 7); leave(); };
   return html`
-    <${Sheet} title="Signer kortet" size="tall" onClose=${() => { onClose(); done(); }}>${(leave) => html`
+    <${Sheet} title="Signer kortet" size="tall" onClose=${() => { onClose(); done(); }}
+      right=${(leave) => html`<${Btn} kind="main" small disabled=${!isSigned(ink)} onClick=${() => sign(leave)}>Lever<//>`}>
       <section class="sign-top"><h2 class="t-1">${toPar(sum.score)}</h2><p class="dim balance">${`Atten hull på ${courseById(state.courses[round]).name}. Handicapet gikk fra ${fmtHcp(sum.from)} til ${fmtHcp(sum.to)}.`}</p></section>
       <${Scorecard} round=${round} />
       <${Section} foot="Når kortet er levert, står det. Vil du rette noe, gjør du det først.">
         <${SignaturePad} strokes=${ink} onChange=${setInk} />
       <//>
-      <div class="pair"><${Btn} wide disabled=${!ink.length} onClick=${() => { tap(); setInk([]); }}>Visk ut<//><${Btn} kind="main" wide disabled=${!isSigned(ink)} onClick=${() => sign(leave)}>Lever kortet<//></div>`}
     <//>`;
 }
 

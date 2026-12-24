@@ -314,7 +314,7 @@ function build(course, n, par, id) {
 
   const [lo, span] = METRES[par];
   return {
-    id, course, n, par, name: shape.name, note: shape.note, rise, side: Math.sign(shape.p[2]),
+    id, course, n, par, name: shape.name, note: shape.note, air: shape.a, rise, side: Math.sign(shape.p[2]),
     length, meters: Math.round(lo + rnd() * span),
     at, near, beside, half, fairway, fairwayOf, green, flag, spot, waters, water, hazard, bunkers, sand, height, hollow, trees, props,
     from, to, teeY, greenY,

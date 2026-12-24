@@ -31,6 +31,7 @@ export const WEEKDAYS = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'l�
 export const WD_SHORT = ['ma', 'ti', 'on', 'to', 'fr', 'lø', 'sø'];
 
 export const longDate = (key) => parse(key).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' });
+export const dateText = (key) => parse(key).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' });
 export const shortDate = (key) => parse(key).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' });
 
 export function relDay(key, today) {

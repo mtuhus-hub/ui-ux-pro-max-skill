@@ -101,6 +101,10 @@ brukerens private område og flettes per dag og vane, så to enheter kan brukes 
 hverandre. Morgenrapporten venter på skyen i inntil tre sekunder, så en telefon som
 har ligget ubrukt, ikke viser et gammelt handicap.
 
+Det som er halvskrevet, skal ikke bli borte. Et notat lagres mens det skrives. Kommer det
+en ny versjon mens siden er åpen, leverer den gamle siden fra seg skjemaene som er i
+gang, og den nye tar dem opp igjen.
+
 ## Ikke med nå
 
 Widget, push, deling med andre, dyr på banen, egne baner.

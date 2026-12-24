@@ -52,7 +52,7 @@ export const DayPicker = ({ days, onChange, label = 'Dager' }) => html`
   <div class="daypick" role="group" aria-label=${label}>${LETTERS.map((l, d) => html`
     <button type="button" aria-label=${WEEKDAYS[d]} aria-pressed=${!!((days >> d) & 1)} onClick=${() => { tap(); onChange(days ^ (1 << d)); }}>${l}</button>`)}</div>`;
 
-const text = (value, change, placeholder, max = 120) => html`<input class="field" type="text" enterkeyhint="done" maxlength=${max} placeholder=${placeholder} aria-label=${placeholder} value=${value} onInput=${(e) => change(e.currentTarget.value)} onKeyDown=${(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />`;
+const text = (value, change, placeholder, more) => html`<input class="field" type="text" enterkeyhint="done" maxlength="120" ...${more} placeholder=${placeholder} aria-label=${placeholder} value=${value} onInput=${(e) => change(e.currentTarget.value)} onKeyDown=${(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />`;
 
 let made = 0;
 export const newId = () => `h${Date.now().toString(36)}${(made++).toString(36)}`;
@@ -88,7 +88,7 @@ export function HabitEditor({ id, idea, now, onSave, onClose }) {
       <//>
       <${Section} title="Når" foot=${why ?? (wait ? lateText(wait, h, today) : 'Heng den på noe du gjør uansett. Det virker bedre enn et klokkeslett.')}>
         <div class="group">
-          <label class="row two"><span>Etter</span>${text(h.cue, (v) => put({ cue: v }), 'første kaffe')}</label>
+          <label class="row two"><span>Etter</span>${text(h.cue, (v) => put({ cue: v }), 'første kaffe', { autocapitalize: 'none' })}</label>
           <div class="row"><${Segmented} label="Tid på dagen" options=${PARTS} value=${h.slot} onChange=${(slot) => put({ slot })} /></div>
           <div class="row"><${DayPicker} days=${h.days} onChange=${(days) => put({ days })} /></div>
           <div class="row"><span class="grow">Fast klokkeslett</span>

@@ -9,7 +9,7 @@ import { fmtHcp, handicap, outlook, scoreName } from '../core/score.js';
 import { MAX_PER_DAY } from '../core/state.js';
 import { bestStroke } from '../core/stats.js';
 import { strokeCall } from '../core/swing.js';
-import { bestText, cap, cueText, left as strokesLeft, moveText, mulligans, verdict } from '../core/words.js';
+import { bestText, cap, cueText, fromWidget, left as strokesLeft, moveText, mulligans, verdict } from '../core/words.js';
 import { THEMES } from '../scene/themes.js';
 import { SwingBall } from './ball.js';
 import { tile, trace, WATER } from './colors.js';
@@ -31,7 +31,8 @@ const INTROS = [
 export function Today() {
   const app = useApp(), { state, today, hour, scene, store, act } = app;
   const view = useMemo(() => dayView(state, today), [state, today]), hole = holeOf(view);
-  const page = useRef(null), turn = useRef(0);
+  const page = useRef(null), turn = useRef(0), replay = useRef(null), latest = useRef(view);
+  latest.current = view;
   const [picked, pick] = useState(null), [small, setSmall] = useState(null), [call, setCall] = useState(null), [busy, setBusy] = useState(false), [held, hold] = useState(null);
 
   const nth = view.index + 1, locked = A.isLocked(state, today), off = ['closed', 'mulligan'].includes(view.result.status), finished = view.complete && !off && !busy;
@@ -40,13 +41,38 @@ export function Today() {
   const choose = (id) => { tap(); pick(id); setSmall(null); page.current.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   useEffect(() => { pick(null); setSmall(null); setCall(null); setBusy(false); hold(null); turn.current++; }, [today]);
-  useEffect(() => { scene?.show(view, { fly: app.arrive() }); }, [view, scene]);
+  useEffect(() => () => { turn.current++; }, []);
+  useEffect(() => {
+    if (!scene) return;
+    const card = app.quiet ? app.delivered() : null;
+    if (card) catchUp(card, app.arrive()); else if (replay.current !== turn.current) scene.show(view, { fly: app.arrive() });
+  }, [view, scene, app.quiet]);
+
+  // Strokes from the widget are on the card already. The hole shows the day without them, and then they are hit one by one.
+  const catchUp = async ({ ids, n }, fly) => {
+    const mine = (replay.current = ++turn.current), still = () => mine === turn.current;
+    const upTo = (i) => ({ ...view, strokes: view.strokes.filter((s) => !ids.slice(i).includes(s.id)) });
+    setCall({ text: fromWidget(n) });
+    await scene.show(upTo(0), { fly: fly && !ids.length });
+    for (let i = 0; i < ids.length; i++) {
+      await pause(500);
+      if (!still()) return;
+      await scene.hit(upTo(i + 1), view.strokes.find((s) => s.id === ids[i]));
+    }
+    if (!still()) return;
+    replay.current = null;
+    scene.show(latest.current);
+    if (ids.length && finished) scene.reveal(view.result.score);
+    await pause(ids.length ? 1600 : 3200);
+    if (still()) setCall(null);
+  };
 
   const swing = async (id, g) => {
     const mine = ++turn.current, still = () => mine === turn.current, t = Date.now(), now = store.get(), before = dayView(now, today), water = id === 'water', h = state.habits[id];
     const v = !water && h.lay && (small ?? view.wind === 2) ? 'l' : 'f';
     const next = water ? A.carryWater(now, before.water.id, today, t) : A.strike(now, today, id, { v, q: g.q }, t);
     const after = dayView(next, today), sid = water ? before.water.id : id;
+    scene?.show(before); // it may still be playing strokes from the widget
     setBusy(true); hold(id); setCall(g.word ? { text: cap(g.word) } : null);
     store.set(next);
     const played = scene?.hit(after, after.strokes.find((s) => s.id === sid), {

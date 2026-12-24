@@ -35,10 +35,11 @@ export function open(state, today) {
 // A delivered card stands, just like in golf.
 export const isLocked = (state, key) => Object.values(state.signed).some((s) => key <= s.key);
 
-export function strike(state, key, id, { v, q = null }, t) {
+// at: when it was hit, if that was before it reached the card.
+export function strike(state, key, id, { v, q = null, at }, t) {
   if (isLocked(state, key)) return state;
   const day = state.days[key];
-  const next = setDay(state, key, { done: { ...day?.done, [id]: { v, q, at: t } } }, t);
+  const next = setDay(state, key, { done: { ...day?.done, [id]: { v, q, at: at ?? t } } }, t);
   const plan = next.days[key].plan;
   if (!plan.includes(id)) next.days[key].plan = [...plan, id];
   return next;

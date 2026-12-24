@@ -90,7 +90,7 @@ Handicapet følger mønsteret fra det gamle EGA-systemet:
 | Vei | For | Imot |
 | --- | --- | --- |
 | **Webapp (valgt)** | Kan brukes på telefonen samme dag. Samme kode i nettleser og som ikon på hjemskjermen. | Ingen push-varsler. Løses med kalenderfil. |
-| Native SwiftUI | Varsler, widget, ekte haptikk. | Krever Mac, Xcode og utviklerkonto. Kan ikke testes herfra. |
+| Native SwiftUI | Varsler, en widget som deler lagring med appen, ekte haptikk. | Krever Mac, Xcode og utviklerkonto. Kan ikke testes herfra. |
 | React Native | Native følelse med webkode. | Samme krav til konto, mer å vedlikeholde. |
 
 Ren HTML, CSS og JavaScript-moduler uten byggesteg. `three` til 3D og
@@ -105,6 +105,30 @@ Det som er halvskrevet, skal ikke bli borte. Et notat lagres mens det skrives. K
 en ny versjon mens siden er åpen, leverer den gamle siden fra seg skjemaene som er i
 gang, og den nye tar dem opp igjen.
 
+## Widgeten
+
+Appen kan ikke si fra av seg selv. `widget/widget.js` er svaret på det: neste slag på
+Hjem-skjermen og låseskjermen på iPhone, der blikket faller likevel.
+
+- **Ett slag om gangen.** Widgeten viser det som står for tur, hva det henger på, og to
+  knapper: «Slått» og «Legg opp». Pilen blar til et annet slag. I de første minuttene
+  etter et slag er pilen en angreknapp.
+- **Hullet fra siden er tallet.** Ett svev per slag, heltrukket når det er slått, og ballen
+  ligger der det siste endte. Himmelen er gjennomsiktig over jorden, så motivet holder også
+  på en tonet Hjem-skjerm, der bare lys og mørke er igjen.
+- **Klokken bestemmer rekkefølgen.** Først det som hører til denne delen av dagen. Om
+  kvelden kommer det som ble liggende, før kveldens egne slag, og fra 21 er det omvendt. Er
+  kroken for lengst passert, står det «10 putter holder» i stedet for «Etter middag».
+- **Den ser ikke inn i Sving.** Widgeten tegnes av en annen app, som kjører widgeter skrevet
+  i JavaScript og ikke kommer til lagringen her. Bagen får den i en egen datafil. Den er
+  privat og ligger ikke i dette repoet.
+- **Slagene kommer hjem med lenken.** Trykker du deg fra widgeten til Sving, ligger de siste
+  dagenes slag i adressen, og hullet spiller dem av. Formatet står i `js/core/pocket.js`.
+  Samme lenke to ganger gjør ingenting. Det som er slått i appen, står, og det som er angret
+  der etterpå, kommer ikke tilbake.
+- Åpnes Sving fra ikonet i stedet, vet appen ikke om slagene før neste gang den åpnes fra
+  widgeten. Det er prisen for at ingenting ligger på en server.
+
 ## Ikke med nå
 
-Widget, push, deling med andre, dyr på banen, egne baner.
+Push, deling med andre, dyr på banen, egne baner.

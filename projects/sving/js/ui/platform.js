@@ -39,6 +39,15 @@ export function boot(start) {
   if (hot?.ready) { hot.ready(go); setTimeout(go, 1500); } else go(hot?.data);
 }
 
+// ---------- Links ----------
+
+// The card that came with the link from the widget, if there is one. It is read once, and then the address is clean again.
+export function takeCard() {
+  const { hash, pathname, search } = location;
+  if (hash.startsWith('#kort')) history.replaceState(history.state, '', pathname + search);
+  return hash;
+}
+
 // ---------- Files ----------
 
 // Resolves to true if the file was handed over, false if the user said no, and throws otherwise.

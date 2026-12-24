@@ -42,11 +42,10 @@ export class Scene {
     this.keep(view);
     if (was?.hole !== hole.id) {
       if (fly) this.due = true;
-      this.building = true;
-      await this.stage.setHole(hole);
+      await (this.building = this.stage.setHole(hole));
       if (this.shown.hole !== hole.id) return; // already on its way to another one
-      this.building = false;
-    } else if (this.building) return; // the day is drawn when the hole is there
+      this.building = null;
+    } else if (this.building) return this.building; // the day is drawn when the hole is there
     else if (was.day === this.shown.day) {
       if (was.wet === view.hazard) { this.stage.setWind(view.wind ?? 1); return; }
       if (view.hazard) sound.fill();

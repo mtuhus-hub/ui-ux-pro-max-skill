@@ -5,6 +5,7 @@ import * as A from '../core/actions.js';
 import { courseById } from '../core/courses.js';
 import { dayKey } from '../core/dates.js';
 import { cardToSign, morning } from '../core/day.js';
+import { receive } from '../core/pocket.js';
 import { position } from '../core/score.js';
 import { Bag } from './bag.js';
 import { Course } from './course.js';
@@ -14,7 +15,7 @@ import { HabitEditor } from './habit.js';
 import { setHaptics, tap } from './haptics.js';
 import { Icon } from './icons.js';
 import { App } from './kit.js';
-import { inViewer, keep, setLook, take, useKept, useNow } from './platform.js';
+import { inViewer, keep, setLook, take, takeCard, useKept, useNow } from './platform.js';
 import { MorningSheet, NextCourse, SignSheet } from './sheets.js';
 import { setSound, wakeSound } from './sound.js';
 import { Start } from './start.js';
@@ -35,7 +36,7 @@ export function Root({ store, asking }) {
   const [state, setState] = useState(store.get), [, sync] = useState(store.status), now = useNow();
   const today = dayKey(now, state.settings.dayStart), hour = now.getHours() + now.getMinutes() / 60;
   const [tab, setTab] = useKept('tab', 'today'), [sheets, setSheets] = useState([]), [scene, setScene] = useState(null);
-  const canvas = useRef(null), show = useRef(null), fly = useRef(false), begun = Object.keys(state.habits).length > 0;
+  const canvas = useRef(null), show = useRef(null), fly = useRef(false), pocket = useRef(null), begun = Object.keys(state.habits).length > 0;
 
   useEffect(() => store.subscribe((s) => { setState(s); sync(store.status); }), []);
   useEffect(() => {
@@ -66,17 +67,29 @@ export function Root({ store, asking }) {
     const s = store.get(), due = cardToSign(s, today), at = position(s, today);
     if (due != null && !s.courses[due + 1]) open(SignSheet, { round: due, done: () => choose(due + 1) });
     else if (!s.courses[at.round]) choose(at.round);
-    else { setTab('today'); if (show.current) show.current.fly(); else fly.current = true; }
+    else { setTab('today'); if (pocket.current?.ids.length) return; if (show.current) show.current.fly(); else fly.current = true; }
   };
   const choose = (round) => { if (!store.get().courses[round]) open(NextCourse, { round, done: () => { fly.current = true; } }); };
+
+  // Strokes ticked off on the widget. They are on the card at once, and the hole plays them when it can.
+  const unpack = () => {
+    const { state: next, fresh } = receive(store.get(), takeCard(), today, Date.now()), was = pocket.current ?? { ids: [], n: 0 };
+    if (!fresh.length) return;
+    pocket.current = { ids: [...was.ids, ...fresh.filter((s) => s.key === today).map((s) => s.id)], n: was.n + fresh.length };
+    setTab('today');
+    store.set(next);
+  };
 
   useEffect(() => {
     if (!begun || asking) return;
     store.update((s) => A.open(s, today));
+    unpack();
+    addEventListener('hashchange', unpack);
     const s = store.get(), report = morning(s, today);
     act((x) => A.markSeen(x, today));
     if (report) open(MorningSheet, { report, card: cardToSign(s, today), onward });
     else if (s.settings.seen !== today || !s.courses[position(s, today).round]) onward();
+    return () => removeEventListener('hashchange', unpack);
   }, [begun, asking, today]);
 
   // ---------- The scene ----------
@@ -99,9 +112,10 @@ export function Root({ store, asking }) {
   }, [scene, tab, sheets.length > 0, begun]);
 
   const app = {
-    state, store, today, hour, scene, tab, open, act, go, inViewer,
+    state, store, today, hour, scene, tab, open, act, go, inViewer, quiet: !sheets.length,
     closeAll: () => setSheets([]),
     arrive: () => { const f = fly.current; fly.current = false; return f; },
+    delivered: () => { const p = pocket.current; pocket.current = null; return p; },
     sign: (round) => open(SignSheet, { round, done: () => { if (store.get().signed[round]) choose(round + 1); } }),
   };
   const Now = TABS.find((t) => t.id === tab).page, at = useMemo(() => position(state, today), [state, today]), accent = courseById(at.course).accent;

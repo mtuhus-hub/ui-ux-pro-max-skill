@@ -1,0 +1,165 @@
+// Every change to the state. Each function takes the state and returns a new one,
+// or the very same object when there is nothing to change.
+
+import { addDays, diffDays } from './dates.js';
+import { byOrder, fullDays, planFor } from './schedule.js';
+import { position } from './score.js';
+import { MAX_IN_BAG, MAX_PER_DAY, MULLIGANS } from './state.js';
+
+const setDay = (state, key, patch, t) => ({
+  ...state,
+  days: { ...state.days, [key]: { done: {}, ...state.days[key], plan: state.days[key]?.plan ?? planFor(state, key), ...patch, t } },
+});
+
+const without = (obj, id) => {
+  const { [id]: _, ...rest } = obj;
+  return rest;
+};
+
+const inBag = (state) => Object.values(state.habits).filter((h) => !h.to);
+
+// ---------- Days ----------
+
+// Stores the plan for every day up to and including today, so changing the bag later
+// never rewrites what a past day was about.
+export function open(state, today) {
+  let days = null;
+  for (let key = state.start; key <= today; key = addDays(key, 1)) {
+    if (state.days[key]?.plan) continue;
+    days ??= { ...state.days };
+    days[key] = { done: {}, t: 0, ...state.days[key], plan: planFor(state, key) };
+  }
+  return days ? { ...state, days } : state;
+}
+
+// A delivered card stands, just like in golf.
+export const isLocked = (state, key) => Object.values(state.signed).some((s) => key <= s.key);
+
+export function strike(state, key, id, { v, q = null }, t) {
+  if (isLocked(state, key)) return state;
+  const day = state.days[key];
+  const next = setDay(state, key, { done: { ...day?.done, [id]: { v, q, at: t } } }, t);
+  const plan = next.days[key].plan;
+  if (!plan.includes(id)) next.days[key].plan = [...plan, id];
+  return next;
+}
+
+export function unstrike(state, key, id, t) {
+  const day = state.days[key];
+  if (!day?.done?.[id] || isLocked(state, key)) return state;
+  return setDay(state, key, { done: without(day.done, id), undone: { ...day.undone, [id]: t } }, t);
+}
+
+export const setWind = (state, key, wind, t) => setDay(state, key, { wind }, t);
+export const setNote = (state, key, note, t) => setDay(state, key, { note: note.trim().slice(0, 240) }, t);
+
+export function mulligansLeft(state, key) {
+  const { round } = position(state, key);
+  const used = Object.keys(state.days).filter((k) => state.days[k].mull && position(state, k).round === round);
+  return MULLIGANS - used.length;
+}
+
+export function toggleMulligan(state, key, t) {
+  if (isLocked(state, key)) return state;
+  if (state.days[key]?.mull) return setDay(state, key, { mull: false }, t);
+  return mulligansLeft(state, key) > 0 ? setDay(state, key, { mull: true }, t) : state;
+}
+
+// ---------- The bag ----------
+
+// Why a habit cannot go in the bag: too many clubs, or weekdays that already have five strokes.
+export function problem(state, habit) {
+  const bag = !state.habits[habit.id] || state.habits[habit.id].to ? inBag(state).length >= MAX_IN_BAG : false;
+  const full = fullDays(state, habit.days, habit.id);
+  return bag || full.length ? { bag, full } : null;
+}
+
+// Today's hole follows the bag, but keeps what is already hit and what was added just for today.
+function replan(before, after, today, t) {
+  const day = before.days[today];
+  const scheduled = planFor(before, today);
+  const kept = (day?.plan ?? []).filter((id) => day.done?.[id] || !scheduled.includes(id));
+  const all = [...new Set([...planFor(after, today), ...kept])].map((id) => after.habits[id]).filter(Boolean).sort(byOrder);
+  let over = all.length - MAX_PER_DAY;
+  const plan = all.reverse().filter((h) => !(over > 0 && !kept.includes(h.id) && over--)).reverse().map((h) => h.id);
+  return setDay(after, today, { plan }, t);
+}
+
+export function saveHabit(state, habit, today, t) {
+  if (problem(state, habit)) return state;
+  const old = state.habits[habit.id];
+  const order = old?.order ?? 1 + Math.max(-1, ...Object.values(state.habits).map((h) => h.order));
+  const saved = { full: '', lay: '', cue: '', time: null, from: today, to: null, ...old, ...habit, order, t };
+  return replan(state, { ...state, habits: { ...state.habits, [habit.id]: saved } }, today, t);
+}
+
+const patchHabit = (state, id, patch, today, t) =>
+  replan(state, { ...state, habits: { ...state.habits, [id]: { ...state.habits[id], ...patch, t } } }, today, t);
+
+export const archiveHabit = (state, id, today, t) => patchHabit(state, id, { to: today }, today, t);
+
+export function restoreHabit(state, id, today, t) {
+  return problem(state, state.habits[id]) ? state : patchHabit(state, id, { to: null, from: today }, today, t);
+}
+
+export function addToday(state, today, id, t) {
+  const plan = state.days[today]?.plan ?? planFor(state, today);
+  if (plan.includes(id) || plan.length >= MAX_PER_DAY) return state;
+  return setDay(state, today, { plan: [...plan, id] }, t);
+}
+
+// ---------- Water ----------
+
+const pending = (w) => !w.done && !w.dropped;
+
+// The hazard on a given day: the one still ahead of you, or the one you carried that day.
+export function activeWater(state, key) {
+  const all = Object.values(state.waters);
+  return all.find((w) => pending(w) && w.since <= key) ?? all.find((w) => w.done === key) ?? null;
+}
+
+export const waterAge = (w, key) => diffDays(w.since, key) + 1;
+
+export function addWater(state, since, text, line, t) {
+  text = text.trim().slice(0, 120);
+  if (!text || Object.values(state.waters).some(pending)) return state;
+  const id = 'w' + t.toString(36);
+  return { ...state, waters: { ...state.waters, [id]: { id, text, line: line.trim().slice(0, 240), since, done: null, dropped: null, t } } };
+}
+
+const patchWater = (state, id, patch, t) => ({ ...state, waters: { ...state.waters, [id]: { ...state.waters[id], ...patch, t } } });
+
+export const editWater = (state, id, text, line, t) => (text.trim() ? patchWater(state, id, { text: text.trim().slice(0, 120), line: line.trim().slice(0, 240) }, t) : state);
+export const carryWater = (state, id, key, t) => patchWater(state, id, { done: key }, t);
+export const uncarryWater = (state, id, t) => patchWater(state, id, { done: null }, t);
+export const dropWater = (state, id, key, t) => patchWater(state, id, { dropped: key }, t);
+
+// ---------- Courses ----------
+
+export function chooseCourse(state, round, id) {
+  if (state.courses[round]) return state;
+  const courses = [...state.courses];
+  courses[round] = id;
+  return { ...state, courses };
+}
+
+export const signCard = (state, round, strokes, key, t) => ({ ...state, signed: { ...state.signed, [round]: { key, strokes, t } } });
+
+export const closedSince = (state, key) => state.closed.find((c) => !c.to && c.from <= key)?.from ?? null;
+
+export function closeCourse(state, key, t) {
+  if (closedSince(state, key)) return state;
+  return { ...state, closed: [...state.closed.filter((c) => c.from !== key), { from: key, to: null, t }] };
+}
+
+export function openCourse(state, key, t) {
+  return {
+    ...state,
+    closed: state.closed.map((c) => (c.to ? c : { ...c, to: key < c.from ? c.from : key, ...(key <= c.from && { gone: true }), t })),
+  };
+}
+
+// ---------- Settings ----------
+
+export const setSettings = (state, patch, t) => ({ ...state, settings: { ...state.settings, ...patch, t } });
+export const dismissTip = (state, id, key, t) => setSettings(state, { tips: { ...state.settings.tips, [id]: key } }, t);

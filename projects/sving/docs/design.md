@@ -1,0 +1,88 @@
+# Sving: designnotat
+
+24. desember 2026
+
+## Hva og hvorfor
+
+En vaneapp for golfere som har prøvd de vanlige vaneappene uten å bli hektet.
+De feiler på tre måter:
+
+| Type app | Hvorfor den slipper taket |
+| --- | --- |
+| Avkrysning med rekker | En brutt rekke føles som et nederlag, og da er det lettere å slutte enn å begynne på nytt. |
+| Guidet program | Noen andres plan, mye tekst, lite eierskap. |
+| Vakker 3D-reise | Belønningen er den samme hver gang. Når du har sett den, er den brukt opp. |
+
+En golfer har allerede et sunt forhold til et tall som beveger seg sakte, tåler
+dårlige dager og er verdt å jobbe for: handicapet. Appen låner hele den logikken.
+
+## Kjernen
+
+- **Én dag er ett hull. Én vane er ett slag.** Tre til fem slag per dag, aldri flere.
+- **Hold ballen inne, slipp når ringen lukkes.** 0,9 sekunder opp og 0,3 ned, altså
+  3:1, det samme forholdet som i en god golfsving. Et vanlig trykk virker også.
+- **Ballen flyr på et 3D-hull** og ligger der den landet til neste slag. Hver vane
+  tegner sin egen ballbane. Når dagen er ferdig, ser du alle banene samlet.
+- **Du får et nytt hull når du har spilt dagens.** 18 hull er en bane, og det er seks baner.
+- **Handicapet starter på 54** og oppdateres neste morgen.
+
+## Regler
+
+Dagens score er antall bom, minus én hvis vannhinderet er krysset.
+
+| Score | Navn |
+| --- | --- |
+| −2 | Eagle: fem av fem i full versjon, og vannet krysset |
+| −1 | Birdie |
+| 0 | Par |
+| +1, +2, +3 | Bogey, dobbeltbogey, trippelbogey |
+| Ingen slag | Ikke spilt. Hullet venter. |
+
+Handicapet følger mønsteret fra det gamle EGA-systemet:
+
+| Handicap | Par gir | Birdie gir | Buffersone | Utenfor |
+| --- | --- | --- | --- | --- |
+| 36,1 til 54 | −1,0 | −2,0 | to bom | +0,1 |
+| 26,5 til 36,0 | −0,5 | −1,0 | to bom | +0,1 |
+| 18,5 til 26,4 | −0,4 | −0,8 | to bom | +0,1 |
+| 11,5 til 18,4 | −0,3 | −0,6 | én bom | +0,1 |
+| 4,5 til 11,4 | −0,2 | −0,4 | én bom | +0,1 |
+| under 4,5 | −0,1 | −0,2 | ingen | +0,1 |
+
+- **Borte er ikke tapt.** Etter tre dager på rad uten slag stenger banen seg selv.
+  Et fravær koster aldri mer enn 0,3.
+- **Legg opp:** hver vane har en liten versjon som teller som gjort.
+- **Mulligan:** to per bane. Dagen strykes, og hullet spilles på nytt.
+- **Vannhinder:** den ene tingen du helst utsetter. Å la være koster ingenting, men
+  appen teller dagene og spør på den tredje om du vil slå eller ta fridropp.
+- **Vind:** du melder selv om dagen er rolig, vanlig eller tøff. I kuling viser alle
+  vaner den lille versjonen først.
+
+## Uttrykk
+
+- Apples systemskrift, systemfarger og mønstre: stor tittel, grupperte lister, ark
+  med håndtak, flytende meny.
+- Én ting får være høylytt: hullet. Alt rundt er stille.
+- Aksentfargen kommer fra banen du spiller, så appen skifter drakt hver 18. dag.
+- Språket er en god caddies: kort, tørt og konkret. Ingen utropstegn, ingen emojier,
+  ingen peptalk.
+- Caddien er regler over egne tall. Ingen språkmodell, ingenting sendes noe sted.
+
+## Hvordan det bygges
+
+| Vei | For | Imot |
+| --- | --- | --- |
+| **Webapp (valgt)** | Kan brukes på telefonen samme dag. Samme kode i nettleser og som ikon på hjemskjermen. | Ingen push-varsler. Løses med kalenderfil. |
+| Native SwiftUI | Varsler, widget, ekte haptikk. | Krever Mac, Xcode og utviklerkonto. Kan ikke testes herfra. |
+| React Native | Native følelse med webkode. | Samme krav til konto, mer å vedlikeholde. |
+
+Ren HTML, CSS og JavaScript-moduler uten byggesteg. `three` til 3D og
+`htm/preact` til skjermene ligger i `vendor/`.
+
+Data lagres lokalt først. Der appen har en lagringstjeneste, speiles alt til
+brukerens private område og flettes per dag og vane, så to enheter kan brukes om
+hverandre.
+
+## Ikke med nå
+
+Widget, push, deling med andre, dyr på banen, egne baner.

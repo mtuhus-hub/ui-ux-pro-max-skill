@@ -1,0 +1,129 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cardToSign, dayView, morning, nextUp, roundSummary } from '../js/core/day.js';
+import * as A from '../js/core/actions.js';
+import { addDays } from '../js/core/dates.js';
+import { play, START, withHabits } from './helpers.js';
+
+const day = (n) => addDays(START, n);
+const rows = (n, row = 'fff') => Array(n).fill(row);
+
+// ---------- Dagens hull ----------
+
+test('par følger antall slag, men er aldri under tre', () => {
+  assert.equal(dayView(withHabits(2), START).par, 3);
+  assert.equal(dayView(withHabits(4), START).par, 4);
+  assert.equal(dayView(withHabits(5), START).par, 5);
+});
+
+test('slagene ligger i den rekkefølgen de ble slått', () => {
+  let s = withHabits(3);
+  s = A.strike(s, START, 'c', { v: 'f', q: 0.9 }, 10);
+  s = A.strike(s, START, 'a', { v: 'l' }, 20);
+  const v = dayView(s, START);
+  assert.deepEqual(v.strokes.map((x) => x.id), ['c', 'a']);
+  assert.equal(v.total, 3);
+  assert.equal(v.complete, false);
+});
+
+test('å krysse vannet gir ett slag til på hullet', () => {
+  let s = A.addWater(withHabits(3), START, 'Ringe', '', 5);
+  assert.equal(dayView(s, START).hazard, true);
+  assert.equal(dayView(s, START).total, 3);
+  const { water } = dayView(s, START);
+  s = A.carryWater(s, water.id, START, 30);
+  const v = dayView(s, START);
+  assert.equal(v.total, 4);
+  assert.equal(v.strokes[0].water, true);
+  assert.equal(v.hazard, true, 'vannet ligger der ut dagen');
+});
+
+test('dagen er ferdig når alt på planen er slått', () => {
+  const s = play(withHabits(3), 'flf');
+  assert.equal(dayView(s, START).complete, true);
+  assert.equal(dayView(withHabits(0), START).complete, false);
+});
+
+// ---------- Neste slag ----------
+
+test('neste slag er det første som passer til tiden på døgnet', () => {
+  const s = withHabits(3, { a: { slot: 0 }, b: { slot: 1 }, c: { slot: 2 } });
+  assert.equal(nextUp(s, START, 7), 'a');
+  assert.equal(nextUp(s, START, 13), 'b');
+  assert.equal(nextUp(s, START, 20), 'c');
+});
+
+test('når kveldens slag er gjort, kommer det som gjensto fra tidligere', () => {
+  let s = withHabits(3, { a: { slot: 0 }, b: { slot: 1 }, c: { slot: 2 } });
+  s = A.strike(s, START, 'c', { v: 'f' }, 5);
+  assert.equal(nextUp(s, START, 21), 'a');
+  s = play(withHabits(2), 'ff');
+  assert.equal(nextUp(s, START, 21), null);
+});
+
+// ---------- Neste morgen ----------
+
+test('første dag har ingen morgen etter', () => {
+  assert.equal(morning(withHabits(3), START), null);
+});
+
+test('morgenen etter viser gårsdagen og hvor handicapet gikk', () => {
+  const s = play(withHabits(3), 'fff');
+  const m = morning(s, day(1));
+  assert.equal(m.played.key, START);
+  assert.equal(m.played.score, 0);
+  assert.equal(m.hole, 1);
+  assert.equal(m.away, 0);
+  assert.deepEqual([m.before, m.after], [540, 530]);
+});
+
+test('morgenkortet kommer bare én gang', () => {
+  const s = A.setSettings(play(withHabits(3), 'fff'), { seen: day(1) }, 9);
+  assert.equal(morning(s, day(1)), null);
+});
+
+test('etter fravær teller det bare dagene det gjaldt', () => {
+  let s = play(withHabits(3), 'fff', 'fff', '', '', '', '', '');
+  s = A.setSettings(s, { seen: day(1) }, 9);
+  const m = morning(s, day(7));
+  assert.equal(m.away, 5);
+  assert.equal(m.played.key, day(1), 'den siste runden er heller ikke vist ennå');
+  assert.equal(m.after - m.before, -10 + 3);
+});
+
+test('en fri dag er ikke noe å vekke deg med', () => {
+  let s = withHabits(3, { a: { days: 1 }, b: { days: 1 }, c: { days: 1 } });
+  s = A.setSettings(play(s, 'fff'), { seen: day(1) }, 9);
+  assert.equal(morning(s, day(2)), null);
+});
+
+// ---------- Scorekortet ----------
+
+test('kortet kan signeres morgenen etter det attende hullet', () => {
+  const s = play(withHabits(3), ...rows(18));
+  assert.equal(cardToSign(s, day(18)), 0);
+  assert.equal(cardToSign(play(withHabits(3), ...rows(17)), day(17)), null);
+});
+
+test('det kan også signeres samme kveld når alt er slått', () => {
+  const s = play(withHabits(3), ...rows(18));
+  assert.equal(cardToSign(s, day(17)), 0);
+  assert.equal(cardToSign(play(withHabits(3), ...rows(17), 'ff-'), day(17)), null);
+});
+
+test('et signert kort kommer ikke tilbake', () => {
+  const s = A.signCard(play(withHabits(3), ...rows(18)), 0, [], day(17), 5);
+  assert.equal(cardToSign(s, day(18)), null);
+});
+
+test('oppsummeringen teller mot par og finner det beste hullet', () => {
+  let s = play(withHabits(3), 'fff', 'ff-', 'f--');
+  s = A.addWater(s, START, 'Ringe', '', 5);
+  s = A.carryWater(s, Object.keys(s.waters)[0], START, 6);
+  const r = roundSummary(s, 0, day(3));
+  assert.equal(r.played, 3);
+  assert.equal(r.score, -1 + 1 + 2);
+  assert.deepEqual([r.front, r.back], [2, null]);
+  assert.equal(r.best.hole, 1);
+  assert.deepEqual([r.from, r.to], [540, 520]);
+});

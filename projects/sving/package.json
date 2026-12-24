@@ -1,0 +1,11 @@
+{
+  "name": "sving",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Vaneapp der hver dag er et golfhull og hver vane et slag.",
+  "scripts": {
+    "start": "python3 -m http.server 4173",
+    "test": "node --test \"tests/*.test.js\""
+  }
+}

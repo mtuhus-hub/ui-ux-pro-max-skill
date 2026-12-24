@@ -17,7 +17,7 @@ import { AddToday, DaySheet, WaterSheet, WINDS, WindSheet } from './day-sheets.j
 import { HabitSheet } from './habit.js';
 import { tap } from './haptics.js';
 import { Icon } from './icons.js';
-import { Btn, Feel, HoleMap, Menu, Row, Section, Slip, Tile, useApp } from './kit.js';
+import { Btn, Feel, HoleMap, Menu, Note, Row, Section, Slip, Tile, useApp } from './kit.js';
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -244,12 +244,6 @@ function After({ view }) {
         </div>
       <//>`}
     <${Section} title="Slagene"><div class="group">${view.planned.map((id) => html`<${Stroke} h=${state.habits[id]} done=${view.strokes.find((x) => x.id === id)} />`)}</div><//>`;
-}
-
-export function Note({ text, onSave, placeholder = 'Din egen linje om dagen' }) {
-  return html`<label class="row"><textarea class="field" rows="1" maxlength="240" placeholder=${placeholder} aria-label=${placeholder} enterkeyhint="done"
-    onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-    onBlur=${(e) => { if (e.currentTarget.value.trim() !== text) onSave(e.currentTarget.value); }}>${text}</textarea></label>`;
 }
 
 function Free() {

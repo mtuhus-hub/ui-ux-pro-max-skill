@@ -8,11 +8,13 @@ import { cardToSign, morning } from '../core/day.js';
 import { position } from '../core/score.js';
 import { Bag } from './bag.js';
 import { Course } from './course.js';
+import { WaterSheet } from './day-sheets.js';
 import { Form } from './form.js';
+import { HabitEditor } from './habit.js';
 import { setHaptics, tap } from './haptics.js';
 import { Icon } from './icons.js';
 import { App } from './kit.js';
-import { inViewer, setLook, useNow } from './platform.js';
+import { inViewer, keep, setLook, take, useKept, useNow } from './platform.js';
 import { MorningSheet, NextCourse, SignSheet } from './sheets.js';
 import { setSound, wakeSound } from './sound.js';
 import { Start } from './start.js';
@@ -24,13 +26,15 @@ const TABS = [
   { id: 'form', label: 'Form', icon: 'chart-line-down', page: Form },
   { id: 'bag', label: 'Bag', icon: 'backpack', page: Bag },
 ];
+// The sheets somebody writes in. They are opened again if a new version of the page arrives meanwhile.
+const FORMS = { habit: HabitEditor, water: WaterSheet };
 let count = 0;
 
 // asking: the cloud has not answered yet, so there may be newer days than the ones on this device.
 export function Root({ store, asking }) {
   const [state, setState] = useState(store.get), [, sync] = useState(store.status), now = useNow();
   const today = dayKey(now, state.settings.dayStart), hour = now.getHours() + now.getMinutes() / 60;
-  const [tab, setTab] = useState('today'), [sheets, setSheets] = useState([]), [scene, setScene] = useState(null);
+  const [tab, setTab] = useKept('tab', 'today'), [sheets, setSheets] = useState([]), [scene, setScene] = useState(null);
   const canvas = useRef(null), show = useRef(null), fly = useRef(false), begun = Object.keys(state.habits).length > 0;
 
   useEffect(() => store.subscribe((s) => { setState(s); sync(store.status); }), []);
@@ -51,6 +55,9 @@ export function Root({ store, asking }) {
     if (id !== tab) { setTab(id); return; }
     document.querySelector('.page')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  keep('forms', sheets.flatMap(({ View, props }) => { const name = Object.keys(FORMS).find((f) => FORMS[f] === View); return name && !props?.onSave ? [[name, props]] : []; }));
+  useEffect(() => { if (begun) for (const [name, props] of take('forms') ?? []) open(FORMS[name], props); }, [begun]);
 
   // ---------- A new day ----------
 

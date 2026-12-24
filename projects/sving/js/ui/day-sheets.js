@@ -1,6 +1,6 @@
 // The sheets that belong to a day: the wind, the water, an extra stroke, and correcting a card.
 
-import { html, useState } from '../../vendor/preact.js';
+import { html } from '../../vendor/preact.js';
 import * as A from '../core/actions.js';
 import { addDays, longDate, relDay } from '../core/dates.js';
 import { dayView } from '../core/day.js';
@@ -10,9 +10,10 @@ import { cap, dayText, mulligans } from '../core/words.js';
 import { WATER } from './colors.js';
 import { tap } from './haptics.js';
 import { Icon } from './icons.js';
-import { Btn, HoleMap, Mark, Row, Section, Segmented, Sheet, Slip, Tile, useApp } from './kit.js';
+import { Btn, HoleMap, Mark, Note, Row, Section, Segmented, Sheet, Slip, Tile, useApp } from './kit.js';
 import { HabitEditor } from './habit.js';
 import { OPENINGS } from './ideas.js';
+import { useKept } from './platform.js';
 
 export const WINDS = [
   { name: 'Stille', text: 'En vanlig dag.' },
@@ -42,7 +43,7 @@ export function AddToday({ onClose }) {
 
 export function WaterSheet({ id, onClose }) {
   const { state, today, act } = useApp(), w = id ? state.waters[id] : null;
-  const [text, setText] = useState(w?.text ?? ''), [line, setLine] = useState(w?.line ?? '');
+  const [text, setText] = useKept('water', w?.text ?? ''), [line, setLine] = useKept('line', w?.line ?? '');
   const locked = A.isLocked(state, today), since = locked || A.activeWater(state, today)?.done === today ? addDays(today, 1) : today;
   const age = w ? A.waterAge(w, today) : 0, over = !!w?.done;
   const save = (leave) => { act((s, t) => (w ? A.editWater(s, id, text, line, t) : A.addWater(s, since, text, line, t))); leave(); };
@@ -74,7 +75,6 @@ const STOOD = { mulligan: ['Mulligan', 'Dagen er strøket. Hullet spilles på ny
 export function DaySheet({ day, onClose }) {
   const { state, today, act } = useApp(), view = dayView(state, day), { status, score } = view.result;
   const locked = A.isLocked(state, day), done = state.days[day]?.done ?? {}, mull = status === 'mulligan', free = A.mulligansLeft(state, day);
-  const [note, setNote] = useState(view.note);
   const set = (id, v) => act((s, t) => A.correct(s, day, id, v, t));
 
   return html`
@@ -92,8 +92,7 @@ export function DaySheet({ day, onClose }) {
           })}</div>
         <//>`}
       <${Section} title="Notat">
-        <div class="group"><label class="row"><textarea class="field" rows="2" maxlength="240" placeholder="Hva husker du fra dagen?" aria-label="Notat" value=${note}
-          onInput=${(e) => setNote(e.currentTarget.value)} onBlur=${() => { if (note.trim() !== view.note) act((s, t) => A.setNote(s, day, note, t)); }}></textarea></label></div>
+        <div class="group"><${Note} rows="2" placeholder="Hva husker du fra dagen?" text=${view.note} onSave=${(text) => act((s, t) => A.setNote(s, day, text, t))} /></div>
       <//>
       ${!locked && day < today && (mull || free > 0) && view.planned.length > 0 && html`
         <${Section} foot=${`Mulligan stryker dagen, og hullet spilles på nytt. ${mulligans(free)}`}>

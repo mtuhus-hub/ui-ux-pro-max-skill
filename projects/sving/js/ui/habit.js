@@ -1,6 +1,6 @@
 // One habit: how it is going, and the form where it is made or changed.
 
-import { html, useState } from '../../vendor/preact.js';
+import { html } from '../../vendor/preact.js';
 import * as A from '../core/actions.js';
 import { shortDate, WEEKDAYS } from '../core/dates.js';
 import { habitStats, lately, typicalTime } from '../core/stats.js';
@@ -10,6 +10,7 @@ import { COLORS, freeColor, tile } from './colors.js';
 import { tap } from './haptics.js';
 import { HABIT_ICONS, Icon } from './icons.js';
 import { Btn, Row, Section, Segmented, Sheet, Switch, Tile, useApp } from './kit.js';
+import { useKept } from './platform.js';
 
 const WORDS = { f: 'slått', l: 'lagt opp', '-': 'bom' };
 
@@ -60,7 +61,7 @@ export const newId = () => `h${Date.now().toString(36)}${(made++).toString(36)}`
 // hole whatever the hour.
 export function HabitEditor({ id, idea, now, onSave, onClose }) {
   const { state, today, hour, act } = useApp(), old = id ? state.habits[id] : null;
-  const [h, set] = useState(() => old ?? { id: newId(), name: '', full: '', lay: '', cue: '', time: null, slot: 0, days: 127, icon: 'star', ...idea, color: freeColor(state.habits, idea?.color) });
+  const [h, set] = useKept('habit', () => old ?? { id: newId(), name: '', full: '', lay: '', cue: '', time: null, slot: 0, days: 127, icon: 'star', ...idea, color: freeColor(state.habits, idea?.color) });
   const put = (patch) => set((x) => ({ ...x, ...patch }));
   const wrong = A.problem(state, h), full = wrong?.full ?? [], ok = h.name.trim() && h.days && !wrong;
   const save = (leave) => {

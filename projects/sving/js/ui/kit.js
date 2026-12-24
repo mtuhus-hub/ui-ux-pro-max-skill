@@ -130,6 +130,15 @@ export const Feel = () => feels() && html`
 export const Btn = ({ kind = '', wide, small, icon, onClick, disabled, children }) => html`
   <button class=${`btn ${kind} ${wide ? 'wide' : ''} ${small ? 'small' : ''}`} onClick=${onClick} disabled=${disabled}>${icon && html`<${Icon} name=${icon} size=${18} />`}${children}${kind.startsWith('main') && html`<${Feel} />`}</button>`;
 
+// A line about a day. It is saved while it is written, so nothing is lost if the app is put away in the middle of it.
+export function Note({ text, onSave, rows = '1', placeholder = 'Din egen linje om dagen' }) {
+  const wait = useRef(0);
+  const save = (el) => { if (!wait.current) return; clearTimeout(wait.current); wait.current = 0; if (el.value.trim() !== text) onSave(el.value); };
+  return html`<label class="row"><textarea class="field" rows=${rows} maxlength="240" placeholder=${placeholder} aria-label=${placeholder} enterkeyhint="done"
+    onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+    onInput=${(e) => { clearTimeout(wait.current); wait.current = setTimeout(save, 600, e.currentTarget); }} onBlur=${(e) => save(e.currentTarget)}>${text}</textarea></label>`;
+}
+
 // ---------- Controls ----------
 
 const nativeSwitch = 'switch' in HTMLInputElement.prototype;

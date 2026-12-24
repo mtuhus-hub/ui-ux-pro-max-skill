@@ -1,7 +1,7 @@
 // What depends on where the app runs: inside a viewer that offers storage and downloads, as a
 // page in a browser, or as an icon on the home screen.
 
-import { useEffect, useState } from '../../vendor/preact.js';
+import { useEffect, useRef, useState } from '../../vendor/preact.js';
 
 const use = async (name) => { try { return (await window.claude?.use?.(name)) ?? null; } catch { return null; } };
 const downloads = use('downloads');
@@ -14,6 +14,32 @@ export async function connectCloud(store) {
 }
 
 export const inViewer = !!window.claude?.use;
+
+// ---------- When a new version arrives ----------
+
+// The viewer then loads the page again under the user's hands. What is written but not saved yet is
+// handed from the old page to the new one.
+const hot = window.claude?.hot, kept = {};
+let left = {};
+
+export const keep = (name, value) => { kept[name] = value; };
+export const take = (name) => { const v = left[name]; delete left[name]; return v; };
+
+export function useKept(name, first) {
+  const [v, set] = useState(() => take(name) ?? (typeof first === 'function' ? first() : first)), mine = useRef(v);
+  keep(name, (mine.current = v));
+  useEffect(() => () => { if (kept[name] === mine.current) delete kept[name]; }, []);
+  return [v, set];
+}
+
+// Starts the app with what the last page left behind, and does not wait forever for it.
+export function boot(start) {
+  let on = false;
+  const go = (data) => { if (on) return; on = true; left = { ...data }; hot?.snapshot?.(() => kept); start(); };
+  if (hot?.ready) { hot.ready(go); setTimeout(go, 1500); } else go(hot?.data);
+}
+
+// ---------- Files ----------
 
 // Resolves to true if the file was handed over, false if the user said no, and throws otherwise.
 export async function saveFile(name, text, type) {
@@ -37,6 +63,8 @@ export const pickFile = (accept) => new Promise((done) => {
   document.body.append(input);
   input.click();
 });
+
+// ---------- The device ----------
 
 // This device. Storage can be shut in some frames, and then the app simply goes without.
 export const disk = {

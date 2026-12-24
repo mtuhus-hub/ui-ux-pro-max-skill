@@ -15,7 +15,7 @@ import { tap } from './haptics.js';
 import { Icon } from './icons.js';
 import { IDEAS } from './ideas.js';
 import { Btn, HandicapWheel, Rolling, Row, Section, Segmented, Tile, useApp } from './kit.js';
-import { pickFile } from './platform.js';
+import { pickFile, useKept } from './platform.js';
 import { RestoreSheet } from './sheets.js';
 import { validate } from '../core/sync.js';
 import { wakeSound } from './sound.js';
@@ -31,7 +31,7 @@ const LEAST = 3, MOST = 5;
 
 export function Start() {
   const { store, today, hour, scene, open } = useApp();
-  const [step, go] = useState(0), [golf, setGolf] = useState(180), [plays, setPlays] = useState(true), [why, setWhy] = useState(null), [own, setOwn] = useState([]), [bag, setBag] = useState([]), [wrong, setWrong] = useState(false);
+  const [step, go] = useKept('step', 0), [golf, setGolf] = useKept('golf', 180), [plays, setPlays] = useKept('plays', true), [why, setWhy] = useKept('why', null), [own, setOwn] = useKept('own', []), [bag, setBag] = useKept('bag', []), [wrong, setWrong] = useState(false);
   const next = () => { tap(); wakeSound(); go(step + 1); };
   const calm = { ...dayView(emptyState(today), today), total: 3, hazard: false };
 

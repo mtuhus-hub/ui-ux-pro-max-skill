@@ -80,7 +80,8 @@ Handicapet følger mønsteret fra det gamle EGA-systemet:
 - Aksentfargen kommer fra banen du spiller, så appen skifter drakt hver 18. dag.
 - Språket er en god caddies: kort, tørt og konkret. Ingen utropstegn, ingen emojier,
   ingen peptalk.
-- Caddien er regler over egne tall. Ingen språkmodell, ingenting sendes noe sted.
+- Caddien er regler over egne tall. Ingen språkmodell. Det eneste som forlater appen, er
+  det som deles med widgeten, og bare hvis du har koblet dem sammen.
 - Hullnotatene lover ikke noe bildet ikke viser. De nevner heller ikke lengden, for
   den følger antall vaner den dagen. Står det tåke eller støv i teksten, er det tåke
   eller støv i luften, og den letter når dagen er spilt.
@@ -121,22 +122,46 @@ Hjem-skjermen og låseskjermen på iPhone, der blikket faller likevel.
 
 - **Ett slag om gangen.** Widgeten viser det som står for tur, hva det henger på, og to
   knapper: «Slått» og «Legg opp». Pilen blar til et annet slag. I de første minuttene
-  etter et slag er pilen en angreknapp.
+  etter et slag går den tilbake til det, og der står «Angre».
+- **Fra stor og opp er den en liste.** Én rad per slag, inntil sju på en side, med et kryss
+  som settes og tas bort på samme sted. Ingenting flytter seg under fingeren. Har dagen
+  flere slag, kommer det som gjenstår, først.
 - **Hullet fra siden er tallet.** Ett svev per slag, heltrukket når det er slått, og ballen
   ligger der det siste endte. Himmelen er gjennomsiktig over jorden, så motivet holder også
   på en tonet Hjem-skjerm, der bare lys og mørke er igjen.
 - **Klokken bestemmer rekkefølgen.** Først det som hører til denne delen av dagen. Om
   kvelden kommer det som ble liggende, før kveldens egne slag, og fra 21 er det omvendt. Er
   kroken for lengst passert, står det «10 putter holder» i stedet for «Etter middag».
-- **Den ser ikke inn i Sving.** Widgeten tegnes av en annen app, som kjører widgeter skrevet
-  i JavaScript og ikke kommer til lagringen her. Bagen får den i en egen datafil. Den er
-  privat og ligger ikke i dette repoet.
-- **Slagene kommer hjem med lenken.** Trykker du deg fra widgeten til Sving, ligger de siste
-  dagenes slag i adressen, og hullet spiller dem av. Formatet står i `js/core/pocket.js`.
-  Samme lenke to ganger gjør ingenting. Det som er slått i appen, står, og det som er angret
-  der etterpå, kommer ikke tilbake.
-- Åpnes Sving fra ikonet i stedet, vet appen ikke om slagene før neste gang den åpnes fra
-  widgeten. Det er prisen for at ingenting ligger på en server.
+- **Ingen halve setninger.** Et langt navn får mindre skrift eller flere linjer. Er kroken
+  for lang til å stå hel, står det «Om morgenen».
+
+### Arket mellom dem
+
+Widgeten tegnes av en annen app, som ikke kommer til lagringen her. Skal bagen og slagene
+være like begge steder, må de møtes et sted. Det er et regneark på brukerens egen konto,
+med én rad til hver.
+
+- **Hver skriver sin rad, og hele raden.** Sving skriver bagen, dagens plan og slagene fra
+  den siste uka. Widgeten skriver det som er krysset av der. Det som gikk tapt én gang, er
+  med den neste. Formatet står i `js/core/rows.js`, og takten i `js/core/link.js`.
+- **Resten blir hjemme.** Notater, vannhindre, handicap og grunnen til at du begynte, står
+  aldri i arket.
+- **Den som var sist ute, har rett.** Sier begge det samme, står slaget fra appen, for den
+  vet hvor rent det ble truffet. Et slag som er angret på den ene siden, er angret på den
+  andre.
+- **Sving er fersk, widgeten nesten.** Sving leser når den åpnes og hvert minutt den er
+  fremme, og skriver et øyeblikk etter at noe er endret. Widgeten skriver når det krysses
+  av, men henter bare omtrent hver halvtime, eller når noen ber om det.
+- **Uten svar venter slaget.** Widgeten sier «Ett usendt slag» og tar det med neste gang.
+  I Sving står det i innstillingene hva som er galt, og hva som hjelper. Et ark som er i
+  bruk til noe annet, blir ikke rørt.
+- **Prisen er snarveien.** iPhonen tar ikke imot en widget som både bruker et regneark og
+  lenker til Sving, så et trykk på bildet åpner widgetens egen side. Alternativet var en
+  snarvei uten synk: slagene kom hjem bare når Sving ble åpnet fra widgeten, og bagen på
+  widgeten sto stille. `js/core/pocket.js` tar fortsatt imot slag fra slike widgeter.
+- Hvilket ark det er, står i brukerens private lagring og i widgetens egen datafil. Ingen
+  av delene ligger i dette repoet. Uten et ark er alt som før, og innstillingene sier
+  ingenting om det.
 
 ## Ikke med nå
 

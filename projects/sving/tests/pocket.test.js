@@ -78,11 +78,11 @@ test('dager som ikke har vært, og dager før start, får ingen slag', () => {
   assert.equal(receive(s, link([[day(-1), ['a', 'f', '9:00']]]), START, NOW).state, s);
 });
 
-test('en vane utenfor dagens plan får plass bare når det er plass', () => {
+test('et slag på en vane utenfor dagens plan teller, så lenge den er i bagen', () => {
   const some = withHabits(3, { c: { days: 0 } });
   assert.deepEqual(dayView(receive(some, link([[START, ['c', 'f', '9:00']]]), START, NOW).state, START).planned, ['a', 'b', 'c']);
-  const full = withHabits(6, { f: { days: 0 } });
-  assert.equal(receive(full, link([[START, ['f', 'f', '9:00']]]), START, NOW).state, full);
+  const many = withHabits(7, { g: { days: 0 } });
+  assert.equal(dayView(receive(many, link([[START, ['g', 'f', '9:00']]]), START, NOW).state, START).planned.length, 7);
   const out = withHabits(3, { c: { to: START } });
   assert.equal(receive(out, link([[START, ['c', 'f', '9:00']]]), START, NOW).state, out, 'og aldri når den er tatt ut av bagen');
 });

@@ -111,8 +111,9 @@ export function Page({ name, title, sub, action, children }) {
 export const Tile = ({ icon, color, bg, size = 34 }) => html`
   <span class="tile" style=${{ '--c': bg ?? tile(color), width: size, height: size, borderRadius: size * 0.29 }}><${Icon} name=${icon} size=${size * 0.6} /></span>`;
 
-export const Section = ({ title, foot, children }) => html`
-  <section class="section">${title && html`<h2>${title}</h2>`}${children}${foot && html`<p class="foot">${foot}</p>`}</section>`;
+// action stands to the right of the title.
+export const Section = ({ title, action, foot, children }) => html`
+  <section class="section">${action ? html`<div class="titled"><h2>${title}</h2>${action}</div>` : title && html`<h2>${title}</h2>`}${children}${foot && html`<p class="foot">${foot}</p>`}</section>`;
 
 export function Row({ lead, title, sub, value, chev, onClick, tone = '', disabled, children }) {
   const inner = html`${lead}<span class="grow">${title}${sub && html`<span class="t-sub dim" style="display:block">${sub}</span>`}</span>
@@ -212,7 +213,7 @@ export function Rolling({ from, to, format, delay = 700, ms = 1300 }) {
 }
 
 export function Mark({ score, par, size = 30 }) {
-  const kind = `${score < 0 ? 'under' : score > 0 ? 'over' : ''} ${Math.abs(score) > 1 ? 'deep' : ''}`;
+  const kind = `${score < 0 ? 'under' : score > 0 ? 'over' : ''} ${Math.abs(score) > 1 ? 'deep' : ''} ${par + score > 9 ? 'tens' : ''}`;
   return html`<span class=${`mark ${kind}`} style=${{ '--s': `${size}px` }} role="img" aria-label=${scoreName(score)}>${par + score}</span>`;
 }
 

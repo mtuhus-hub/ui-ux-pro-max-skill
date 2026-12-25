@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays } from '../js/core/dates.js';
-import { dayResult, scoreName, step, buffer, history, handicap, outlook, position, courseCard } from '../js/core/score.js';
+import { dayResult, parFor, scoreName, step, buffer, history, handicap, outlook, position, courseCard } from '../js/core/score.js';
 import { withHabits, play, START } from './helpers.js';
 
 const D = (n) => addDays(START, n);
@@ -16,6 +16,10 @@ test('en lagt opp vane teller som gjort', () => {
   const r = dayResult(play(withHabits(3), 'flf'), START);
   assert.equal(r.score, 0);
   assert.equal(r.lay, 1);
+});
+
+test('par er like mange slag som du har på planen, men aldri under tre', () => {
+  assert.deepEqual([0, 1, 3, 4, 5, 6, 14].map(parFor), [3, 3, 3, 4, 5, 6, 14]);
 });
 
 test('hver bom koster ett slag', () => {
@@ -36,7 +40,7 @@ test('to vann på samme dag gir fortsatt bare ett slag', () => {
   assert.equal(dayResult(s, START).score, -1);
 });
 
-test('eagle krever fem av fem i full versjon og krysset vann', () => {
+test('eagle krever minst fem slag, alle i full versjon, og krysset vann', () => {
   const w = { id: 'w', text: 'x', since: START, done: START, dropped: null, t: 1 };
   const full = play(withHabits(5), 'fffff'); full.waters.w = w;
   const lay = play(withHabits(5), 'ffffl'); lay.waters.w = w;
@@ -44,6 +48,8 @@ test('eagle krever fem av fem i full versjon og krysset vann', () => {
   assert.equal(dayResult(full, START).score, -2);
   assert.equal(dayResult(lay, START).score, -1);
   assert.equal(dayResult(four, START).score, -1);
+  const seven = play(withHabits(7), 'fffffff'); seven.waters.w = w;
+  assert.equal(dayResult(seven, START).score, -2);
 });
 
 test('en dag uten slag er ikke spilt', () => {
@@ -66,6 +72,7 @@ test('bare vannet krysset er nok til å ha spilt', () => {
 test('scoren har golfnavn', () => {
   assert.deepEqual([-2, -1, 0, 1, 2, 3, 4].map(scoreName),
     ['Eagle', 'Birdie', 'Par', 'Bogey', 'Dobbeltbogey', 'Trippelbogey', 'Fire over']);
+  assert.deepEqual([5, 6, 12, 13].map(scoreName), ['Fem over', 'Seks over', 'Tolv over', '13 over'], 'også på dager med mange slag');
 });
 
 test('par senker handicapet mer jo høyere det er', () => {

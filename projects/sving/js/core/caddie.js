@@ -4,12 +4,10 @@
 import { activeWater, waterAge } from './actions.js';
 import { diffDays, weekday, WEEKDAYS } from './dates.js';
 import { plannedFor } from './schedule.js';
-import { history } from './score.js';
+import { history, word } from './score.js';
 import { results } from './stats.js';
 
 const QUIET_DAYS = 14;
-const WORDS = ['null', 'én', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti', 'elleve', 'tolv'];
-export const word = (n) => WORDS[n] ?? String(n);
 const dec = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ',')).replace(',0', '');
 const pct = (x) => `${Math.round(x * 100)} %`;
 const share = (list) => list.filter((r) => r.v !== '-').length / list.length;

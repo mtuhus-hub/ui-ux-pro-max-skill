@@ -39,6 +39,11 @@ test('hullet blir lengre med flere slag', () => {
   assert.ok(a.length < b.length && b.length < c.length);
   assert.ok(a.meters >= 95 && a.meters <= 210, String(a.meters));
   assert.ok(c.meters >= 430 && c.meters <= 560, String(c.meters));
+  const [six, ten] = [6, 10].map((par) => makeHole('vidda', 1, par));
+  assert.ok(c.meters < six.meters && six.meters < ten.meters, 'også når dagen har mer enn fem slag');
+  assert.ok(six.meters >= 550 && six.meters <= 700, String(six.meters));
+  assert.equal(six.id, c.id, 'det er det samme hullet, så scenen bygges ikke på nytt');
+  assert.equal(makeHole('vidda', 1, 6), six);
 });
 
 test('ballen lander aldri i sand eller vann, og alltid på kortklipt gress', () => {
@@ -52,6 +57,26 @@ test('ballen lander aldri i sand eller vann, og alltid på kortklipt gress', () 
         assert.ok(h.hazard.sd(p.x, p.z) > 0.35, `vannhinder: ${at}`);
         if (k) assert.ok(h.fairway(p.x, p.z) < 0 || h.green.sd(p.x, p.z) < 0, `rough: ${at}`);
       });
+    }
+  });
+});
+
+test('også med mange slag ligger ballen tørt, etter vannhinderet og for seg selv', () => {
+  every((c, n) => {
+    const h = makeHole(c.id, n, 14);
+    for (let total = 7; total <= 15; total++) {
+      const all = Array.from({ length: total + 1 }, (_, k) => h.spot(k, total));
+      all.forEach((p, k) => {
+        const at = `${c.id} ${n}, slag ${k} av ${total}`;
+        assert.ok(h.sand(p.x, p.z) > 0.25, `sand: ${at}`);
+        assert.ok(h.water(p.x, p.z) > 0.35, `vann: ${at}`);
+        assert.ok(h.hazard.sd(p.x, p.z) > 0.35, `vannhinder: ${at}`);
+        if (!k) return;
+        assert.ok(h.fairway(p.x, p.z) < 0 || h.green.sd(p.x, p.z) < 0, `rough: ${at}`);
+        assert.ok(p.t > all[k - 1].t && p.t > h.hazard.far, `rekkefølge: ${at}`);
+        assert.ok(Math.hypot(p.x - all[k - 1].x, p.z - all[k - 1].z) > 1, `oppå hverandre: ${at}`);
+      });
+      assert.deepEqual([all[0].x, all[0].z, all[total].x, all[total].z], [0, 0, h.flag.x, h.flag.z]);
     }
   });
 });

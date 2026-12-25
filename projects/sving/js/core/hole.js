@@ -6,11 +6,13 @@ import { courseById } from './courses.js';
 
 const LENGTH = { 3: 30, 4: 44, 5: 58 };
 const METRES = { 3: [104, 92], 4: [292, 126], 5: [448, 100] };
+const EXTRA = 120; // metres for each stroke past five
 const HALF = 3.7; // half the width of a normal fairway
 const SEGMENTS = 64;
 
 // How far along the hole the ball lies after each stroke. The last one is a putt, the one before
-// it finds the green. Crossing the hazard is a stroke of its own, hence six.
+// it finds the green. Crossing the hazard is a stroke of its own, hence six. With more strokes than
+// that they come closer and closer, and the first one still clears the hazard.
 export const SPOTS = {
   1: [0, 1],
   2: [0, 0.93, 1],
@@ -19,6 +21,7 @@ export const SPOTS = {
   5: [0, 0.38, 0.66, 0.86, 0.95, 1],
   6: [0, 0.32, 0.56, 0.76, 0.9, 0.96, 1],
 };
+const alongOf = (k, total) => 0.27 + 0.69 * (1 - (1 - (k - 1) / (total - 2)) ** 1.15);
 
 // What grows on each course, and how the land lies.
 const LAND = {
@@ -81,13 +84,13 @@ function blob(x, z, r, rnd, { wobble = 0.12, wide = 1, turn = 0 } = {}) {
 
 const cache = new Map();
 
+// More than five strokes are played on the hole for five. It only gets more metres, so every stroke still goes somewhere.
 export function makeHole(courseId, n, par) {
-  const course = courseById(courseId);
-  par = clamp(par, 3, 5);
-  const id = `${course.id}-${n}-${par}`;
+  const course = courseById(courseId), id = `${course.id}-${n}-${par}`;
   if (!cache.has(id)) {
+    const hole = par > 5 ? makeHole(courseId, n, 5) : build(course, n, clamp(par, 3, 5), `${course.id}-${n}-${clamp(par, 3, 5)}`);
     if (cache.size > 40) cache.delete(cache.keys().next().value);
-    cache.set(id, build(course, n, par, id));
+    cache.set(id, par > 5 ? { ...hole, par, meters: hole.meters + (par - 5) * EXTRA } : hole);
   }
   return cache.get(id);
 }
@@ -161,17 +164,34 @@ function build(course, n, par, id) {
 
   // ----- Where the ball comes to rest -----
   const jitter = Array.from({ length: 8 }, () => rnd() * 2 - 1);
-  function spot(k, total) {
-    const t = SPOTS[total][k];
+  // aside goes from -1 to 1.
+  function lie(t, aside) {
     if (t === 0) return { x: 0, z: 0, t };
     if (t === 1) return { x: flag.x, z: flag.z, t };
     const back = (1 - t) * length;
-    if (back > greenR + 0.4) return { ...beside(t, jitter[k] * half(t) * 0.32), t };
+    if (back > greenR + 0.4) return { ...beside(t, aside * half(t) * 0.32), t };
     // On the green: that far from the flag, back towards the tee and a little to one side.
-    let a = Math.atan2(-pin.dz, -pin.dx) + jitter[k] * 0.7, r = back;
+    let a = Math.atan2(-pin.dz, -pin.dx) + aside * 0.7, r = back;
     let p = { x: flag.x + Math.cos(a) * r, z: flag.z + Math.sin(a) * r, t };
     while (green.sd(p.x, p.z) > -0.45 && r > 1) { r -= 0.15; p = { x: flag.x + Math.cos(a) * r, z: flag.z + Math.sin(a) * r, t }; }
     return p;
+  }
+  const spot = (k, total) => (SPOTS[total] ? lie(SPOTS[total][k], jitter[k]) : crowd(total)[k]);
+  // The ground is made for the spots above. When there are more balls than that, each one moves along the line until it
+  // lies on short grass, clear of water and sand and of the ball before it.
+  const crowds = {};
+  function crowd(total) {
+    if (crowds[total]) return crowds[total];
+    const luck = random(`${id} ${total}`), all = [lie(0)];
+    for (let k = 1; k < total; k++) {
+      const t = alongOf(k, total), aside = luck() * 2 - 1, last = all[k - 1], near = k === total - 1 ? [last, flag] : [last];
+      const good = (p) => p.t > last.t && water(p.x, p.z) > 0.5 && sand(p.x, p.z) > 0.4 && hazard.sd(p.x, p.z) > 0.5
+        && Math.min(fairway(p.x, p.z), green.sd(p.x, p.z)) < -0.3 && near.every((q) => Math.hypot(p.x - q.x, p.z - q.z) > 1.3);
+      let p = null;
+      for (let i = 0; i < 100 && !(p && good(p)); i++) p = lie(t + (i % 2 ? 1 : -1) * Math.ceil((i % 25) / 2) * 0.0035, [aside, -aside, 1, -1][Math.floor(i / 25)]);
+      all.push(p);
+    }
+    return (crowds[total] = [...all, lie(1)]);
   }
   const rests = [par, par + 1].flatMap((total) => SPOTS[total].slice(1, -1).map((_, k) => spot(k + 1, total)));
 

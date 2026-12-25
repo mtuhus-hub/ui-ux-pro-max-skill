@@ -14,6 +14,8 @@ test('par følger antall slag, men er aldri under tre', () => {
   assert.equal(dayView(withHabits(2), START).par, 3);
   assert.equal(dayView(withHabits(4), START).par, 4);
   assert.equal(dayView(withHabits(5), START).par, 5);
+  assert.equal(dayView(withHabits(6), START).par, 6);
+  assert.equal(dayView(withHabits(14), START).par, 14);
 });
 
 test('slagene ligger i den rekkefølgen de ble slått', () => {

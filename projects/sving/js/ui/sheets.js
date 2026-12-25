@@ -6,7 +6,7 @@ import * as A from '../core/actions.js';
 import { calendarFile } from '../core/calendar.js';
 import { COURSES, courseById } from '../core/courses.js';
 import { dayView, roundSummary } from '../core/day.js';
-import { fmtHcp, scoreName } from '../core/score.js';
+import { fmtHcp, parFor, scoreName } from '../core/score.js';
 import { emptyState, HOLES } from '../core/state.js';
 import { bestStroke } from '../core/stats.js';
 import { validate } from '../core/sync.js';
@@ -30,7 +30,7 @@ export function MorningSheet({ report, card, onward, onClose }) {
     <${Sheet} title=${away ? 'Velkommen ut igjen' : 'God morgen'} onClose=${() => { onClose(); onward(); }}>${(leave) => html`
       ${back && html`<h2 class="t-1 balance back">${back}</h2>`}
       ${played && !back && html`
-        <section class="morning-top"><${Slip} hole=${hole} score=${played.score} par=${Math.max(3, Math.min(5, played.planned))} />
+        <section class="morning-top"><${Slip} hole=${hole} score=${played.score} par=${parFor(played.planned)} />
           <h2 class="t-1">${scoreName(played.score)} på hull ${hole}</h2>${best && html`<p class="dim balance">${best.name === 'Over vannet' ? best.why : `${best.name}. ${best.why}`}</p>`}</section>`}
       <section class="group morning-hcp"><p class="dim">Handicap</p><p class="hcp-now"><${Rolling} from=${before} to=${after} format=${fmtHcp} /></p>
         <p class="dim balance">${away ? awayText({ away, before: idle, after }) : moved < 0 ? `Ned ${fmtHcp(-moved)} siden sist.` : moved > 0 ? `Opp ${fmtHcp(moved)}. Den tåler det.` : 'Uendret. Bufferen tok den.'}</p></section>
@@ -143,7 +143,7 @@ export function ResetSheet({ onClose }) {
 // ---------- The rules ----------
 
 const RULES = [
-  ['Dagen er et hull', 'Hver vane er ett slag. Det er plass til fem om dagen. Slår du alle, er det par.'],
+  ['Dagen er et hull', 'Hver vane er ett slag. Du velger selv hvilke dager den skal slås. Slår du alle, er det par.'],
   ['Hullet venter', 'Får du ikke spilt en dag, står hullet der til neste gang. Du hopper aldri over noe.'],
   ['Legg opp', 'Den lille versjonen teller som gjort. Det er den som holder deg i spill når dagen blåser.'],
   ['Vannhinderet', 'Den ene tingen du helst vil utsette. Kommer du over, får du ett slag i pluss. Lar du være, koster det ingenting.'],

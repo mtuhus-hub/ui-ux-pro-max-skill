@@ -43,6 +43,8 @@ test('lengdene på slagene går opp i hullet når alle treffes rent', () => {
   const sum = [0, 1, 2, 3].reduce((n, k) => n + strokeMeters(hole, k, 4, 1), 0);
   assert.ok(Math.abs(sum - hole.meters) <= 2, `${sum} mot ${hole.meters}`);
   assert.ok(strokeMeters(hole, 0, 4, 0) < strokeMeters(hole, 0, 4, 1));
+  const long = makeHole('furumo', 4, 9), all = Array.from({ length: 9 }, (_, k) => strokeMeters(long, k, 9, 1));
+  assert.ok(Math.abs(all.reduce((n, m) => n + m, 0) - long.meters) <= 5, `${all} mot ${long.meters}`);
 });
 
 test('caddien sier lengde og treff, og er kort når ballen går i', () => {

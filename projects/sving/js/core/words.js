@@ -1,10 +1,9 @@
 // The caddie's sentences. Short, dry and to the point.
 
-import { word } from './caddie.js';
 import { addDays, parse, WEEKDAYS, weekday } from './dates.js';
-import { fmtHcp } from './score.js';
+import { cap, fmtHcp, word } from './score.js';
 
-export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+export { cap };
 const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} og ${a.at(-1)}`);
 
 export function daysText(mask) {
@@ -42,20 +41,11 @@ export function lateText(why, habit, today) {
   return `${reason}. Den er med fra ${next === addDays(today, 1) ? 'i morgen' : WEEKDAYS[weekday(next)]}.`;
 }
 
-export const fullText = (days) => `${days.length === 7 ? 'Alle dager' : cap(list(days.map((d) => WEEKDAYS[d])))} har fem slag fra før.`;
-
-// What stands under the days of a habit: which of them are full, and what it takes when that is in the way.
-// tried: someone wants a full day anyway.
-export function daysHint(days, full, tried) {
-  const stuck = full.length > 0 && (tried || full.length === 7 || full.some((d) => (days >> d) & 1));
-  return [!days && full.length < 7 && 'Velg minst én dag.', full.length && fullText(full), stuck && 'En annen vane må gi plass.'].filter(Boolean).join(' ') || null;
-}
-
 export const cleanCue = (s) => s.trim().replace(/^etter\s+/i, '').replace(/\.$/, '');
 
 export const toPar = (n) => (n === 0 ? 'På par' : `${cap(word(Math.abs(n)))} ${n < 0 ? 'under' : 'over'} par`);
 // What to say when nothing was missed.
-export const verdict = (n) => (n < -1 ? 'Fem av fem i full lengde, og over vannet.' : n < 0 ? 'Du gjorde det du sa, og det du helst ville utsette.' : 'Du gjorde det du sa.');
+export const verdict = (n) => (n < -1 ? 'Alle i full lengde, og over vannet.' : n < 0 ? 'Du gjorde det du sa, og det du helst ville utsette.' : 'Du gjorde det du sa.');
 export const plus = (n) => (n === 0 ? 'Par' : n < 0 ? `−${-n}` : `+${n}`);
 export const left = (n) => (n === 1 ? 'Ett slag igjen' : `${cap(word(n))} slag igjen`);
 export const fromWidget = (n) => `${n === 1 ? 'Ett' : cap(word(n))} slag fra widgeten`;

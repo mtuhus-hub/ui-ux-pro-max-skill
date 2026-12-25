@@ -29,9 +29,15 @@ export function dayResult(state, key) {
   return r;
 }
 
+// Par is what was planned, but never under three, as on any course.
+export const parFor = (planned) => Math.max(3, planned);
+
+const WORDS = ['null', 'én', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti', 'elleve', 'tolv'];
+export const word = (n) => WORDS[n] ?? String(n);
+export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
 const NAMES = { '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Dobbeltbogey', 3: 'Trippelbogey' };
-const COUNT = ['null', 'én', 'to', 'tre', 'fire', 'fem'];
-export const scoreName = (s) => NAMES[s] ?? (s < 0 ? 'Eagle' : `${COUNT[s][0].toUpperCase()}${COUNT[s].slice(1)} over`);
+export const scoreName = (s) => NAMES[s] ?? `${cap(word(s))} over`;
 
 // What one stroke at or under par is worth, by class. The better you are, the smaller the step.
 export const rate = (h) => (h > 360 ? 10 : h >= 265 ? 5 : h >= 185 ? 4 : h >= 115 ? 3 : h >= 45 ? 2 : 1);

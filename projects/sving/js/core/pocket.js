@@ -6,7 +6,6 @@
 
 import { strike } from './actions.js';
 import { plannedFor } from './schedule.js';
-import { MAX_PER_DAY } from './state.js';
 
 const ABC = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const number = (text) => [...text].reduce((n, c) => n * 62 + ABC.indexOf(c), 0);
@@ -31,11 +30,10 @@ function read(hash) {
   }).sort((a, b) => a.at - b.at);
 }
 
-// Whose stroke it is: a habit on the plan that day, or else one from the bag if there is room for it.
+// Whose stroke it is: a habit on the plan that day, or else one from the bag.
 function whose(state, { key, code: c, salt }) {
   const plan = plannedFor(state, key), same = (id) => code(id, salt) === c;
-  if (plan.some(same)) return plan.find(same);
-  return plan.length < MAX_PER_DAY ? Object.values(state.habits).find((h) => !h.to && same(h.id))?.id : undefined;
+  return plan.find(same) ?? Object.values(state.habits).find((h) => !h.to && same(h.id))?.id;
 }
 
 // Puts them on the card. What was hit in the app stands, and so does what was undone there afterwards.

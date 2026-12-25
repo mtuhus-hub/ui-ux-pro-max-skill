@@ -2,7 +2,7 @@
 
 import { activeWater } from './actions.js';
 import { byOrder, plannedFor, slotOf } from './schedule.js';
-import { courseCard, dayResult, handicap, history, position } from './score.js';
+import { courseCard, dayResult, handicap, history, parFor, position } from './score.js';
 import { HOLES } from './state.js';
 
 export function dayView(state, key) {
@@ -12,7 +12,7 @@ export function dayView(state, key) {
   if (carried) strokes.push({ id: water.id, water: true, v: 'f', q: null, at: water.t });
   return {
     key, ...position(state, key), planned, result, water,
-    par: Math.max(3, Math.min(5, planned.length)),
+    par: parFor(planned.length),
     total: planned.length + (carried ? 1 : 0),
     strokes: strokes.sort((a, b) => a.at - b.at),
     hazard: !!water,

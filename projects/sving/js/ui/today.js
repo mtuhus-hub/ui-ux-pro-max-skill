@@ -6,7 +6,6 @@ import { clock, dateText } from '../core/dates.js';
 import { cardToSign, dayView, holeAfter, nextUp } from '../core/day.js';
 import { holeOf } from '../core/hole.js';
 import { fmtHcp, handicap, outlook, scoreName } from '../core/score.js';
-import { MAX_PER_DAY } from '../core/state.js';
 import { bestStroke } from '../core/stats.js';
 import { strokeCall } from '../core/swing.js';
 import { bestText, cap, cueText, fromWidget, left as strokesLeft, moveText, mulligans, verdict } from '../core/words.js';
@@ -18,6 +17,7 @@ import { HabitSheet } from './habit.js';
 import { tap } from './haptics.js';
 import { Icon } from './icons.js';
 import { Btn, Feel, HoleMap, Menu, Note, Row, Section, Slip, Tile, useApp } from './kit.js';
+import { OrderSheet } from './order.js';
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -160,7 +160,8 @@ function DayMenu({ from, view, onClose }) {
   const item = (title, icon, onClick, disabled) => html`<button class="row" disabled=${disabled} onClick=${onClick}><span class="grow">${title}</span><${Icon} name=${icon} size=${20} /></button>`;
   return html`<${Menu} from=${from} onClose=${onClose}>
     ${item(view.wind == null ? 'Meld vind' : `Vind: ${WINDS[view.wind].name.toLowerCase()}`, 'wind', () => open(WindSheet), shut)}
-    ${item('Legg til et slag i dag', 'plus', () => open(AddToday), shut || locked || view.planned.length >= MAX_PER_DAY)}
+    ${item('Legg til et slag i dag', 'plus', () => open(AddToday), shut || locked)}
+    ${Object.values(state.habits).filter((h) => !h.to).length > 1 && item('Endre rekkefølge', 'arrows-down-up', () => open(OrderSheet))}
     ${yesterday && item('Rett gårsdagens kort', 'pencil-simple', () => open(DaySheet, { day: yesterday }), A.isLocked(state, yesterday))}
     ${item(mull ? 'Ta tilbake mulliganen' : `Ta mulligan (${free} igjen)`, 'arrow-clockwise', () => act((s, t) => A.toggleMulligan(s, today, t)), locked || (!mull && free < 1))}
     ${item(closed ? 'Åpne banen' : 'Steng banen', closed ? 'play' : 'pause', () => act((s, t) => (closed ? A.openCourse(s, today, t) : A.closeCourse(s, today, t))))}

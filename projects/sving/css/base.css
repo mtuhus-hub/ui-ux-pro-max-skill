@@ -65,6 +65,7 @@ dialog:focus-visible { outline: none; }
 .dim { color: var(--text-2); }
 .stop { color: var(--red); }
 .num { font-family: var(--round); font-variant-numeric: tabular-nums; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .balance { text-wrap: balance; }
 .pretty { text-wrap: pretty; }
 
@@ -76,7 +77,10 @@ dialog:focus-visible { outline: none; }
 
 /* Grouped lists */
 .group { background: var(--cell); border-radius: 26px; overflow: clip; }
-.section > h2 { font-size: 20px; line-height: 25px; font-weight: 700; padding: 0 16px 9px; }
+.section > h2, .titled > h2 { font-size: 20px; line-height: 25px; font-weight: 700; padding: 0 16px 9px; }
+.titled { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.titled > h2 { padding-right: 0; }
+.titled .link { margin: -12px 16px -6px 0; font-size: 15px; }
 .section > .foot { font-size: 13px; line-height: 18px; color: var(--text-2); padding: 8px 16px 0; text-wrap: pretty; }
 .row { position: relative; display: flex; align-items: center; gap: 13px; width: 100%; min-height: 54px; padding: 10px 16px; text-align: left; }
 .row > .grow { flex: 1; min-width: 0; }

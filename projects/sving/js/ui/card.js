@@ -4,12 +4,12 @@ import { html, useMemo, useRef, useState } from '../../vendor/preact.js';
 import { courseById } from '../core/courses.js';
 import { shortDate } from '../core/dates.js';
 import { roundSummary } from '../core/day.js';
-import { position } from '../core/score.js';
+import { parFor, position } from '../core/score.js';
 import { toPar } from '../core/words.js';
 import { tap } from './haptics.js';
 import { Mark, useApp } from './kit.js';
 
-export const parOf = (c) => Math.max(3, Math.min(5, c.planned));
+export const parOf = (c) => parFor(c.planned);
 const total = (part, of) => { const played = part.filter((c) => c.key); return played.length ? played.reduce((n, c) => n + of(c), 0) : ''; };
 
 function Half({ part, name, now, onPick }) {

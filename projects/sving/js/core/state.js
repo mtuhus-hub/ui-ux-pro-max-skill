@@ -2,7 +2,6 @@
 // so two devices can be merged one entity at a time.
 
 export const VERSION = 1;
-export const MAX_PER_DAY = 5;
 export const MAX_IN_BAG = 14;
 export const HOLES = 18;
 export const MULLIGANS = 2;

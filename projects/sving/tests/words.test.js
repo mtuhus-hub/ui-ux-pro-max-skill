@@ -68,7 +68,7 @@ test('en dato midt i en setning', () => {
 test('en ferdig dag får en setning som sier hva du gjorde', () => {
   assert.equal(W.verdict(0), 'Du gjorde det du sa.');
   assert.equal(W.verdict(-1), 'Du gjorde det du sa, og det du helst ville utsette.');
-  assert.equal(W.verdict(-2), 'Fem av fem i full lengde, og over vannet.');
+  assert.equal(W.verdict(-2), 'Alle i full lengde, og over vannet.');
 });
 
 test('en dag i én linje: hvor mye, i hva slags vær, og om vannet ble krysset', () => {
@@ -78,24 +78,6 @@ test('en dag i én linje: hvor mye, i hva slags vær, og om vannet ble krysset',
   assert.equal(W.dayText(view(4, 5, 2)), 'Fire av fem slag i kuling.');
   assert.equal(W.dayText(view(3, 3, 0)), 'Alle tre slagene i stille vær.');
   assert.equal(W.dayText(view(5, 5, 1, true)), 'Alle fem slagene i bris, og over vannet.');
-});
-
-test('dager som er fulle, ramses opp som man sier det', () => {
-  assert.equal(W.fullText([2]), 'Onsdag har fem slag fra før.');
-  assert.equal(W.fullText([0, 4]), 'Mandag og fredag har fem slag fra før.');
-  assert.equal(W.fullText([0, 2, 4]), 'Mandag, onsdag og fredag har fem slag fra før.');
-  assert.equal(W.fullText([0, 1, 2, 3, 4, 5, 6]), 'Alle dager har fem slag fra før.');
-});
-
-test('under dagene står det hvilke som er fulle, og hva som skal til', () => {
-  assert.equal(W.daysHint(0b1111111, []), null, 'ingenting å si når alt har plass');
-  assert.equal(W.daysHint(0b1111111, [], true), null, 'dagen fikk plass i mellomtiden');
-  assert.equal(W.daysHint(0, []), 'Velg minst én dag.');
-  assert.equal(W.daysHint(0b1101101, [1, 4]), 'Tirsdag og fredag har fem slag fra før.');
-  assert.equal(W.daysHint(0, [1, 4]), 'Velg minst én dag. Tirsdag og fredag har fem slag fra før.');
-  assert.equal(W.daysHint(0b1101101, [1, 4], true), 'Tirsdag og fredag har fem slag fra før. En annen vane må gi plass.', 'når noen prøver en full dag');
-  assert.equal(W.daysHint(0b0000010, [1, 4]), 'Tirsdag og fredag har fem slag fra før. En annen vane må gi plass.', 'når vanen står på en full dag');
-  assert.equal(W.daysHint(0, [0, 1, 2, 3, 4, 5, 6]), 'Alle dager har fem slag fra før. En annen vane må gi plass.');
 });
 
 test('hvor mange mulligan som er igjen, sagt med ord', () => {

@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as A from '../js/core/actions.js';
 import { addDays } from '../js/core/dates.js';
-import { room } from '../js/core/schedule.js';
 import { dayResult, position, handicap } from '../js/core/score.js';
 import { withHabits, play, START } from './helpers.js';
 
@@ -149,25 +148,29 @@ test('bagen tar høyst fjorten køller', () => {
   for (let i = 0; i < 14; i++) s = A.saveHabit(s, { id: 'h' + i, name: 'V' + i, slot: 0, days: 1 << (i % 7), color: 'blue', icon: 'golf' }, START, i + 1);
   assert.equal(Object.keys(s.habits).length, 14);
   const h = { id: 'x', name: 'Én til', slot: 0, days: 1, color: 'blue', icon: 'golf' };
-  assert.deepEqual(A.problem(s, h), { bag: true, full: [] });
+  assert.equal(A.bagFull(s, 'x'), true);
   assert.equal(A.saveHabit(s, h, START, 99), s);
+  assert.equal(A.bagFull(s, 'h3'), false, 'en vane som alt er i bagen kan endres');
+  assert.equal(A.saveHabit(s, { ...s.habits.h3, name: 'Nytt navn' }, START, 99).habits.h3.name, 'Nytt navn');
+  s = A.archiveHabit(s, 'h3', START, 100);
+  assert.equal(A.bagFull(s, 'x'), false, 'den som er tatt ut, gir plass');
+  s = A.saveHabit(s, h, START, 101);
+  assert.equal(A.bagFull(s, 'h3'), true, 'og kommer ikke inn igjen før det er plass');
+  assert.equal(A.restoreHabit(s, 'h3', START, 102), s);
 });
 
-test('en vane som gjør en dag for full, lagres ikke, og appen vet hvilken dag det er', () => {
-  const s = withHabits(5);
-  const h = { id: 'x', name: 'Én til', slot: 0, days: 0b0000100, color: 'blue', icon: 'golf' };
-  assert.deepEqual(A.problem(s, h), { bag: false, full: [2] });
-  assert.equal(A.saveHabit(s, h, START, 9), s);
-  assert.equal(A.problem(s, { ...s.habits.a, name: 'Nytt navn' }), null, 'en vane som alt er i bagen kan endres');
+test('du velger dagene selv, også de som har mye fra før', () => {
+  const s = withHabits(5), h = { id: 'x', name: 'Én til', slot: 0, days: 0b1111111, color: 'blue', icon: 'golf' };
+  const next = A.saveHabit(s, h, START, 9);
+  assert.equal(next.habits.x.days, 0b1111111);
+  assert.deepEqual(next.days[START].plan, ['a', 'b', 'c', 'd', 'e', 'x'], 'og den er med på dagens hull med en gang');
+  assert.equal(A.open(next, D(1)).days[D(1)].plan.length, 6);
 });
 
-test('en vane for hver dag får ikke plass når én dag er full, men den gjør det på resten', () => {
-  const s = withHabits(5, { e: { days: 0b0010010 } });
-  const h = { id: 'x', name: 'Én til', slot: 0, days: 0b1111111, color: 'blue', icon: 'golf' };
-  assert.equal(A.saveHabit(s, h, START, 9), s);
-  const fits = { ...h, days: room(s, h.days) };
-  assert.equal(A.problem(s, fits), null);
-  assert.equal(A.saveHabit(s, fits, START, 9).habits.x.days, 0b1101101);
+test('en vane som hentes inn igjen, får dagene sine tilbake', () => {
+  const s = A.archiveHabit(withHabits(7), 'c', START, 2), back = A.restoreHabit(s, 'c', START, 3);
+  assert.equal(s.days[START].plan.length, 6);
+  assert.deepEqual(back.days[START].plan, ['a', 'b', 'c', 'd', 'e', 'f', 'g']);
 });
 
 test('et ekstra slag kan legges på dagens hull', () => {
@@ -179,10 +182,11 @@ test('et ekstra slag kan legges på dagens hull', () => {
   assert.deepEqual(s.days[START].plan, ['a', 'b', 'c'], 'det ekstra slaget blir stående når bagen endres');
 });
 
-test('et hull har aldri mer enn fem slag, heller ikke med ekstra', () => {
-  let s = withHabits(6, { f: { days: 0b0000010 } });
+test('et ekstra slag kan legges på et hull som har mange fra før', () => {
+  let s = withHabits(8, { h: { days: 0b0000010 } });
   s = A.open(s, START, 1);
-  assert.equal(A.addToday(s, START, 'f', 2), s);
+  assert.equal(s.days[START].plan.length, 7);
+  assert.equal(A.addToday(s, START, 'h', 2).days[START].plan.length, 8);
 });
 
 test('et levert kort kan ikke endres', () => {

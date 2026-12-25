@@ -2,9 +2,9 @@
 // or the very same object when there is nothing to change.
 
 import { addDays, diffDays, weekday } from './dates.js';
-import { byOrder, fullDays, planFor, plannedFor, slotOf } from './schedule.js';
+import { byOrder, partsOf, planFor, plannedFor, slotOf } from './schedule.js';
 import { position } from './score.js';
-import { MAX_IN_BAG, MAX_PER_DAY, MULLIGANS } from './state.js';
+import { MAX_IN_BAG, MULLIGANS } from './state.js';
 
 const setDay = (state, key, patch, t) => ({
   ...state,
@@ -15,8 +15,6 @@ const without = (obj, id) => {
   const { [id]: _, ...rest } = obj;
   return rest;
 };
-
-const inBag = (state) => Object.values(state.habits).filter((h) => !h.to);
 
 // ---------- Days ----------
 
@@ -71,11 +69,10 @@ export function toggleMulligan(state, key, t) {
 
 // ---------- The bag ----------
 
-// Why a habit cannot go in the bag: too many clubs, or weekdays that already have five strokes.
-export function problem(state, habit) {
-  const bag = !state.habits[habit.id] || state.habits[habit.id].to ? inBag(state).length >= MAX_IN_BAG : false;
-  const full = fullDays(state, habit.days, habit.id);
-  return bag || full.length ? { bag, full } : null;
+// Fourteen clubs, as in golf. It is the only thing that can keep a habit out: how many strokes a day gets is up to whoever plays it.
+export function bagFull(state, id) {
+  const bag = Object.values(state.habits).filter((h) => !h.to);
+  return bag.length >= MAX_IN_BAG && !bag.some((h) => h.id === id);
 }
 
 const playedOut = (state, key) => { const plan = plannedFor(state, key); return plan.length > 0 && plan.every((id) => state.days[key]?.done?.[id]); };
@@ -91,14 +88,14 @@ export function late(state, habit, today, hour) {
 function replan(before, after, id, today, t, hour) {
   const plan = before.days[today]?.plan ?? planFor(before, today), had = plan.includes(id), wanted = planFor(after, today).includes(id);
   const extra = had && (before.days[today]?.done?.[id] || !planFor(before, today).includes(id));
-  const add = !had && wanted && plan.length < MAX_PER_DAY && !late(before, after.habits[id], today, hour);
+  const add = !had && wanted && !late(before, after.habits[id], today, hour);
   const next = [...plan.filter((x) => x !== id || wanted || extra), ...(add ? [id] : [])].filter((x) => after.habits[x]);
   return setDay(after, today, { plan: next.sort((a, b) => byOrder(after.habits[a], after.habits[b])) }, t);
 }
 
 // The hour is only needed for what should not begin today when its part of the day is over.
 export function saveHabit(state, habit, today, t, hour) {
-  if (problem(state, habit)) return state;
+  if (bagFull(state, habit.id)) return state;
   const old = state.habits[habit.id];
   const order = old?.order ?? 1 + Math.max(-1, ...Object.values(state.habits).map((h) => h.order));
   const saved = { full: '', lay: '', cue: '', time: null, from: today, to: null, ...old, ...habit, order, t };
@@ -117,18 +114,31 @@ export function begin(state, { golf, why, habits }, today, hour, t) {
   return setDay(s, today, { plan: plan.length ? plan : [last.id] }, t);
 }
 
+// Puts a habit right before another one in a part of the day, or last in it. Only the habit that moves is changed,
+// so two devices can move one each. Between two numbers there is nearly always one more. When there is not, the part is numbered again.
+export function moveHabit(state, id, slot, before, today, t, hour) {
+  const h = state.habits[id], part = partsOf(state)[slot], rest = part.filter((x) => x !== id), i = before == null ? rest.length : rest.indexOf(before);
+  if (!h || i < 0 || part[i] === id) return state;
+  const [low, high] = [rest[i - 1], rest[i]].map((x) => state.habits[x]?.order);
+  const order = low === undefined ? (high === undefined ? h.order : high - 1) : high === undefined ? low + 1 : (low + high) / 2;
+  if (!(order <= low || order >= high)) return patchHabit(state, id, { slot, order }, today, t, hour);
+  const habits = { ...state.habits };
+  [...rest.slice(0, i), id, ...rest.slice(i)].forEach((x, n) => { habits[x] = { ...habits[x], slot, order: n, t }; });
+  return replan(state, { ...state, habits }, id, today, t, hour);
+}
+
 // First among the habits that belong to the same part of the day.
 export const putFirst = (state, id, today, t) => patchHabit(state, id, { order: Math.min(...Object.values(state.habits).map((h) => h.order)) - 1 }, today, t);
 
 export const archiveHabit = (state, id, today, t) => patchHabit(state, id, { to: today }, today, t);
 
 export function restoreHabit(state, id, today, t, hour) {
-  return problem(state, state.habits[id]) ? state : patchHabit(state, id, { to: null, from: today }, today, t, hour);
+  return bagFull(state, id) ? state : patchHabit(state, id, { to: null, from: today }, today, t, hour);
 }
 
 export function addToday(state, today, id, t) {
   const plan = state.days[today]?.plan ?? planFor(state, today);
-  if (plan.includes(id) || plan.length >= MAX_PER_DAY || isLocked(state, today)) return state;
+  if (plan.includes(id) || isLocked(state, today)) return state;
   return setDay(state, today, { plan: [...plan, id] }, t);
 }
 

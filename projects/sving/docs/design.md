@@ -18,7 +18,8 @@ dårlige dager og er verdt å jobbe for: handicapet. Appen låner hele den logik
 
 ## Kjernen
 
-- **Én dag er ett hull. Én vane er ett slag.** Tre til fem slag per dag, aldri flere.
+- **Én dag er ett hull. Én vane er ett slag.** Tre til fem om dagen er en god start, men
+  det er et råd og ikke en grense.
 - **Hold ballen inne, slipp når ringen lukkes.** 0,9 sekunder opp og 0,3 ned, altså
   3:1, det samme forholdet som i en god golfsving. Et vanlig trykk virker også.
 - **Ballen flyr på et 3D-hull** og ligger der den landet til neste slag. Hver vane
@@ -32,7 +33,7 @@ Dagens score er antall bom, minus én hvis vannhinderet er krysset.
 
 | Score | Navn |
 | --- | --- |
-| −2 | Eagle: fem av fem i full versjon, og vannet krysset |
+| −2 | Eagle: minst fem slag, alle i full versjon, og vannet krysset |
 | −1 | Birdie |
 | 0 | Par |
 | +1, +2, +3 | Bogey, dobbeltbogey, trippelbogey |
@@ -60,8 +61,13 @@ Handicapet følger mønsteret fra det gamle EGA-systemet:
 - **En ny vane koster ikke et bom samme dag.** Er den delen av dagen over, eller er
   dagens hull spilt, er den med fra neste gang den står på planen. Vil du ha den på
   dagens hull likevel, legger du den til for i dag.
-- **En full dag er full.** En ny vane begynner på de dagene det er plass til, og skjemaet
-  sier hvilke som alt har fem slag. Vil du ha den der, må en annen vane gi plass.
+- **Dagene er dine.** En vane kan stå på hvilke dager du vil, uansett hvor mange slag de har
+  fra før. Det eneste taket er 14 køller i bagen. Flere enn fem slag spilles på hullets
+  par 5, med 120 meter ekstra per slag. Bagen viser hvor mange slag hver ukedag har, og blir
+  det for mye til at du slår dem, sier caddien fra.
+- **Rekkefølgen er din.** En ny vane legger seg sist i sin del av dagen. Under «Endre
+  rekkefølge», fra bagen eller menyen på I dag, dras den dit den skal, også til en annen del
+  av dagen. Dagens hull følger etter, og det som er slått, står.
 - **Et spilt hull står.** Stenger du banen etterpå, begynner pausen neste dag. Når
   kortet er signert, er dagene på det låst.
 

@@ -5,7 +5,7 @@ import * as A from '../core/actions.js';
 import { dayView } from '../core/day.js';
 import { holeOf } from '../core/hole.js';
 import { fmtHcp, TOP } from '../core/score.js';
-import { emptyState } from '../core/state.js';
+import { emptyState, MAX_IN_BAG } from '../core/state.js';
 import { strokeCall } from '../core/swing.js';
 import { cleanCue, daysText } from '../core/words.js';
 import { SwingBall } from './ball.js';
@@ -27,7 +27,6 @@ const WHY = [
   ['empty', 'Jeg fikk ingenting igjen', 'Du får et handicap. Det går bare ned når du gjør jobben.'],
 ];
 const PARTS = ['Morgen', 'Dag', 'Kveld'].map((label, value) => ({ label, value }));
-const LEAST = 3, MOST = 5;
 
 export function Start() {
   const { store, today, hour, scene, open } = useApp();
@@ -47,7 +46,7 @@ export function Start() {
   };
   const toggle = (idea) => {
     tap();
-    setBag((b) => (b.some((h) => h.name === idea.name) ? b.filter((h) => h.name !== idea.name) : b.length < MOST ? [...b, { lay: '', time: null, id: newId(), ...idea, color: freeColor(b, idea.color) }] : b));
+    setBag((b) => (b.some((h) => h.name === idea.name) ? b.filter((h) => h.name !== idea.name) : b.length < MAX_IN_BAG ? [...b, { lay: '', time: null, id: newId(), ...idea, color: freeColor(b, idea.color) }] : b));
   };
   const finish = () => store.set(A.begin(store.get(), { golf: plays ? golf : null, why, habits: bag.map((h) => ({ ...h, cue: cleanCue(h.cue) })) }, today, hour, Date.now()));
 
@@ -75,13 +74,13 @@ export function Start() {
         <${Btn} kind="main" wide onClick=${next}>${why ? 'Videre' : 'Hopp over'}<//></div>`,
 
     () => html`
-      <div class="start-panel tall"><h1 class="t-1">Fyll bagen</h1><p class="dim pretty">Velg tre til fem. Alle har en liten versjon for dagene som blåser.</p>
+      <div class="start-panel tall"><h1 class="t-1">Fyll bagen</h1><p class="dim pretty">Tre til fem er en god start. Alle har en liten versjon for dagene som blåser.</p>
         <div class="start-scroll">
-          <div class="group"><${Row} tone="act" lead=${html`<span class="tile add"><${Icon} name="plus" size=${20} /></span>`} title="Lag din egen" onClick=${() => open(HabitEditor, { onSave: (h) => { setOwn((o) => [...o, h]); setBag((b) => (b.length < MOST ? [...b, { ...h, color: freeColor(b, h.color) }] : b)); } })} />
-            ${own.map((h) => html`<${Pick} idea=${h} on=${bag.find((b) => b.name === h.name)} full=${bag.length >= MOST} onClick=${() => toggle(h)} />`)}</div>
-          ${IDEAS.map((g) => html`<${Section} title=${g.group}><div class="group">${g.items.map((i) => html`<${Pick} idea=${i} on=${bag.find((b) => b.name === i.name)} full=${bag.length >= MOST} onClick=${() => toggle(i)} />`)}</div><//>`)}
+          <div class="group"><${Row} tone="act" lead=${html`<span class="tile add"><${Icon} name="plus" size=${20} /></span>`} title="Lag din egen" onClick=${() => open(HabitEditor, { onSave: (h) => { setOwn((o) => [...o, h]); setBag((b) => (b.length < MAX_IN_BAG ? [...b, { ...h, color: freeColor(b, h.color) }] : b)); } })} />
+            ${own.map((h) => html`<${Pick} idea=${h} on=${bag.find((b) => b.name === h.name)} full=${bag.length >= MAX_IN_BAG} onClick=${() => toggle(h)} />`)}</div>
+          ${IDEAS.map((g) => html`<${Section} title=${g.group}><div class="group">${g.items.map((i) => html`<${Pick} idea=${i} on=${bag.find((b) => b.name === i.name)} full=${bag.length >= MAX_IN_BAG} onClick=${() => toggle(i)} />`)}</div><//>`)}
         </div>
-        <${Btn} kind="main" wide disabled=${bag.length < LEAST} onClick=${next}>${bag.length < LEAST ? `Velg ${LEAST - bag.length} til` : `Videre med ${bag.length}`}<//></div>`,
+        <${Btn} kind="main" wide disabled=${!bag.length} onClick=${next}>${bag.length ? `Videre med ${bag.length}` : 'Velg minst én'}<//></div>`,
 
     () => html`
       <div class="start-panel tall"><h1 class="t-1">Når slår du dem?</h1><p class="dim pretty">Heng hver vane på noe du gjør uansett. Det virker bedre enn klokka.</p>

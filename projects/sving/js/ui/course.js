@@ -1,7 +1,7 @@
 // The course: its holes, the scorecard, and the other courses.
 
 import { html, useMemo, useState } from '../../vendor/preact.js';
-import { word } from '../core/caddie.js';
+import { word } from '../core/score.js';
 import { COURSES, courseById } from '../core/courses.js';
 import { shortDate } from '../core/dates.js';
 import { cardToSign, roundsOn, roundSummary } from '../core/day.js';

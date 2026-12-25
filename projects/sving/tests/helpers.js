@@ -6,7 +6,7 @@ export const START = '2027-01-04'; // en mandag
 // En tilstand med n vaner som gjelder alle dager, a, b, c ...
 export function withHabits(n = 3, over = {}) {
   const s = emptyState(START);
-  'abcdefgh'.slice(0, n).split('').forEach((id, i) => {
+  'abcdefghijklmn'.slice(0, n).split('').forEach((id, i) => {
     s.habits[id] = {
       id, name: id.toUpperCase(), full: 'full ' + id, lay: 'liten ' + id, icon: 'golf', color: 'white',
       cue: '', slot: 0, time: null, days: 127, order: i, from: START, to: null, t: 1, ...over[id],

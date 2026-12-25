@@ -43,10 +43,11 @@ export function strike(state, key, id, { v, q = null, at }, t) {
   return next;
 }
 
-export function unstrike(state, key, id, t) {
+// at: when it was taken back, if that was before the card heard of it.
+export function unstrike(state, key, id, t, at = t) {
   const day = state.days[key];
   if (!day?.done?.[id] || isLocked(state, key)) return state;
-  return setDay(state, key, { done: without(day.done, id), undone: { ...day.undone, [id]: t } }, t);
+  return setDay(state, key, { done: without(day.done, id), undone: { ...day.undone, [id]: at } }, t);
 }
 
 // Puts a stroke right afterwards: 'f', 'l' or '-'. It counts from when it was put right, so it wins over what was there.

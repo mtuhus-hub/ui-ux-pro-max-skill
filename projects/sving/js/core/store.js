@@ -14,11 +14,14 @@ const canon = (x) =>
 const FINAL = ['revoked', 'not_granted', 'capability_disabled', 'capability_removed', 'invalid_argument', 'quota_exceeded'];
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const begun = (s) => Object.keys(s.habits).length > 0;
+const SHEET = /^[\w-]{20,}$/;
 
 // local: { read(), write(text) }. wait: how long changes gather before they are sent.
 export function createStore({ local, today, wait = 700, retry = 3000 }) {
   const listeners = new Set();
-  let state = null, cloud = null, status = 'local';
+  // link: the sheet that is shared with the widget, { sheet, off, t }. It is about the account and not about the game,
+  // so it lies in a document of its own. It outlives starting over, and is in no backup.
+  let state = null, cloud = null, status = 'local', link = null;
   try { state = validate(JSON.parse(local.read())); } catch { /* nothing usable here */ }
   state ??= emptyState(today);
 
@@ -41,8 +44,8 @@ export function createStore({ local, today, wait = 700, retry = 3000 }) {
 
   // The first document that differs from what the cloud holds, main first.
   function pending(c) {
-    if (!begun(state) && !Object.keys(c.there).length) return null;
-    const docs = toDocs(state);
+    const docs = begun(state) || Object.keys(c.there).some((id) => id !== 'link') ? toDocs(state) : {};
+    if (link) docs.link = link;
     for (const id of Object.keys(c.there)) if (id.startsWith('days-') && !docs[id]) docs[id] = { gen: state.gen, days: {} };
     for (const [id, doc] of Object.entries(docs)) {
       const text = canon(doc);
@@ -99,6 +102,7 @@ export function createStore({ local, today, wait = 700, retry = 3000 }) {
         if (snap.metadata.fromCache) return;
         c.there = Object.fromEntries(Object.entries(docs).map(([id, d]) => [id, canon(d)]));
         c.sure = true;
+        if ((docs.link?.t ?? 0) > (link?.t ?? 0)) { link = docs.link; tell(); }
         if (!c.busy && !pending(c)) mark('synced');
         queue();
         ready(begun(state));
@@ -111,11 +115,14 @@ export function createStore({ local, today, wait = 700, retry = 3000 }) {
     get: () => state,
     get known() { return begun(state); },
     get status() { return status; },
+    // The sheet, once the cloud has told which one it is.
+    get link() { return SHEET.test(link?.sheet) && typeof link.sheet === 'string' ? { sheet: link.sheet, off: link.off === true } : null; },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     set,
     update: (fn) => set(fn(state)),
     // Starting over, or going back to a backup: wins over every copy that exists.
     replace: (next) => set({ ...next, gen: Math.max(Date.now(), state.gen + 1) }),
+    share(patch, t = Date.now()) { link = { ...link, ...patch, t: Math.max(t, (link?.t ?? 0) + 1) }; tell(); queue(); },
     connect,
     flush() { if (cloud) send(cloud); },
   };

@@ -1,16 +1,16 @@
 // The sheets that are not about a single day: the morning after, signing, the next course,
 // settings and the rules.
 
-import { html, useMemo, useState } from '../../vendor/preact.js';
+import { html, useEffect, useMemo, useRef, useState } from '../../vendor/preact.js';
 import * as A from '../core/actions.js';
 import { calendarFile } from '../core/calendar.js';
 import { COURSES, courseById } from '../core/courses.js';
-import { dayView, roundSummary } from '../core/day.js';
+import { cardToSign, dayView, morning, roundSummary } from '../core/day.js';
 import { fmtHcp, parFor, scoreName } from '../core/score.js';
 import { emptyState, HOLES } from '../core/state.js';
 import { bestStroke } from '../core/stats.js';
 import { validate } from '../core/sync.js';
-import { awayText, backText, bestText, toPar } from '../core/words.js';
+import { awayText, backText, bestText, linkText, toPar } from '../core/words.js';
 import { isSigned, Scorecard, SignaturePad } from './card.js';
 import { Cover, statusOf } from './course.js';
 import { WINDS } from './day-sheets.js';
@@ -22,8 +22,10 @@ import { clap, wakeSound } from './sound.js';
 
 // ---------- The morning after ----------
 
-export function MorningSheet({ report, card, onward, onClose }) {
-  const { state, today, act } = useApp(), { played, hole, before, after, away, idle } = report, day = played && state.days[played.key];
+// seen: the day the app was last looked at. The report is worked out again if more of yesterday comes in from the widget.
+export function MorningSheet({ seen, onward, onClose }) {
+  const { state, today, act } = useApp(), report = useRef(null), card = cardToSign(state, today);
+  const { played, hole, before, after, away, idle } = (report.current = morning(state, today, seen) ?? report.current), day = played && state.days[played.key];
   const best = played && bestText(bestStroke(state, played.key), state), moved = after - before, wind = state.days[today]?.wind ?? null, nth = Object.keys(state.days).length;
   const plan = state.days[today]?.plan?.length > 0, back = away > 1 && backText(state.settings.why);
   return html`
@@ -116,6 +118,7 @@ export function SettingsSheet({ onClose }) {
       <${Section} title="Pause" foot=${shut ? `${dayView(state, today).complete ? 'Stengt fra i morgen. ' : ''}Handicapet står stille til du åpner.` : 'For ferie og sykdom. Handicapet står stille, og hullet venter.'}>
         <div class="group"><${Row} lead=${html`<${Tile} icon=${shut ? 'play' : 'pause'} color="oransje" />`} title=${shut ? 'Åpne banen' : 'Steng banen'} onClick=${() => { tap(); act((x, t) => (shut ? A.openCourse(x, today, t) : A.closeCourse(x, today, t))); }} /></div>
       <//>
+      <${Shared} />
       <${Section} title="Dataene dine" foot=${said ?? (inViewer ? SYNC[store.status] + '.' : 'Alt ligger på denne enheten. Ta en kopi av og til.')}>
         <div class="group">
           <${Row} title="Last ned sikkerhetskopi" onClick=${() => save(`sving-${today}.json`, JSON.stringify(state), 'application/json')}><${Icon} name="download-simple" size=${20} style=${{ opacity: 0.5 }} /><//>
@@ -124,6 +127,18 @@ export function SettingsSheet({ onClose }) {
         </div>
       <//>
     <//>`;
+}
+
+// The sheet that is shared with the widget. Until there is one, there is nothing to choose.
+function Shared() {
+  const { store, link } = useApp(), [view, set] = useState(link.view);
+  useEffect(() => link.subscribe(set), []);
+  if (!store.link) return null;
+  return html`
+    <${Section} title="Widget" foot=${linkText(view)}><div class="group">
+      <div class="row"><span class="grow">Del med widgeten</span><${Switch} label="Del med widgeten" on=${!store.link.off} onChange=${(on) => store.share({ off: !on })} /></div>
+      ${view.fault && html`<${Row} tone="act" title=${view.busy ? 'Prøver …' : 'Prøv igjen'} disabled=${view.busy} onClick=${() => { tap(); link.retry(); }} />`}
+    </div><//>`;
 }
 
 const Sure = ({ title, text, yes, tone, onYes, onClose }) => html`

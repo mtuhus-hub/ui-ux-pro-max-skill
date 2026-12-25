@@ -1,6 +1,6 @@
 // The caddie's sentences. Short, dry and to the point.
 
-import { addDays, parse, WEEKDAYS, weekday } from './dates.js';
+import { addDays, clock, parse, WEEKDAYS, weekday } from './dates.js';
 import { cap, fmtHcp, word } from './score.js';
 
 export { cap };
@@ -87,6 +87,33 @@ const BACK = {
 export const backText = (why) => BACK[why] ?? null;
 
 export const moveText = (now, next) => (now === next ? `Handicapet blir stående på ${fmtHcp(now)}.` : `Handicapet går fra ${fmtHcp(now)} til ${fmtHcp(next)} i morgen tidlig.`);
+
+// What stands between Sving and the sheet it shares with the widget, and what the player can do about it.
+const NOT_CONNECTED = 'Google Sheets er ikke koblet til i Claude. Det gjør du under Settings og Connectors.';
+const SAID_NO = 'Sving har ikke lov til å bruke Google Sheets. Slå det på under Permissions i menyen øverst, og åpne Sving på nytt.';
+const YOURS = {
+  needs_reauth: 'Google Sheets må kobles til på nytt i Claude. Det gjør du under Settings og Connectors.',
+  server_not_connected: NOT_CONNECTED, server_not_found: NOT_CONNECTED,
+  selection_required: 'Du har flere koblinger til Google Sheets. Åpne Sving på nytt, og velg den som eier regnearket.',
+  not_in_manifest: SAID_NO, consent_required: SAID_NO, not_granted: SAID_NO, user_changed: SAID_NO,
+  approval_required: 'Claude må få ja fra deg før Sving kan bruke regnearket. Trykk Prøv igjen, og velg at det alltid er lov.',
+  tool_error: 'Finner ikke regnearket. Det må ligge på den Google-kontoen som er koblet til i Claude.',
+  taken: 'Regnearket er i bruk til noe annet, så Sving rører det ikke. Tøm det første arket, og trykk Prøv igjen.',
+};
+const HERE = 'Her får ikke Sving brukt Google Sheets. Prøv i den nyeste Claude-appen eller på claude.ai.';
+const NOBODYS = { absent: HERE, capability_disabled: HERE, capability_removed: HERE, held_export: HERE, blocked_by_policy: HERE };
+const WAIT = 'Får ikke svar fra Google akkurat nå. Sving prøver igjen av seg selv.';
+
+export const linkNeedsYou = ({ fault }) => !!fault && Object.hasOwn(YOURS, fault.code);
+
+export function linkText({ on, at, last, fault }) {
+  if (!on) return 'Sving og widgeten går hver for seg. Det som står i regnearket, blir liggende.';
+  const { code, writing } = fault ?? {}, when = at ? ` Sist hentet kl.\u00a0${clock(at)}.` : '';
+  if (code === 'tool_error' && writing) return `Sving får ikke skrive i regnearket. Det må ligge på den Google-kontoen som er koblet til i Claude.${when}`;
+  if (fault) return `${YOURS[code] ?? NOBODYS[code] ?? WAIT}${when}`;
+  if (!at) return 'Henter fra regnearket …';
+  return `Vanene, dagens plan og slagene fra den siste uka ligger i regnearket ditt hos Google.${when}${last ? '' : ' Widgeten har ikke skrevet noe ennå.'}`;
+}
 
 // Far ahead a day means nothing, so the month will do.
 export function around(key, today) {

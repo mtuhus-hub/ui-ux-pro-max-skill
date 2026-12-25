@@ -108,3 +108,27 @@ test('en vane som må vente, får vite hvorfor og til når', () => {
   assert.equal(W.lateText('over', { ...h, days: 0b0010001 }, START), 'Morgenen er over. Den er med fra fredag.');
   assert.equal(W.lateText('over', { ...h, days: 1 }, START), 'Morgenen er over. Den er med fra mandag.');
 });
+
+test('hvordan det står til med arket Sving deler med widgeten', () => {
+  const at = new Date(2027, 0, 4, 7, 12).getTime(), view = (over) => ({ on: true, busy: false, at, last: at, fault: null, ...over });
+  assert.equal(W.linkText(view()), 'Vanene, dagens plan og slagene fra den siste uka ligger i regnearket ditt hos Google. Sist hentet kl.\u00a007:12.');
+  assert.match(W.linkText(view({ last: null })), /Sist hentet kl\.\s07:12\. Widgeten har ikke skrevet noe ennå\.$/);
+  assert.equal(W.linkText(view({ at: null, busy: true })), 'Henter fra regnearket …');
+  assert.match(W.linkText(view({ on: false, at: null })), /^Sving og widgeten går hver for seg\./);
+});
+
+test('når arket ikke virker, står det hva som er galt og hva du kan gjøre', () => {
+  const view = (code, writing = false, at = null) => ({ on: true, busy: false, at, last: null, fault: { code, writing } });
+  const mine = ['needs_reauth', 'server_not_connected', 'selection_required', 'not_in_manifest', 'consent_required', 'approval_required', 'tool_error', 'taken'];
+  const texts = mine.map((code) => W.linkText(view(code)));
+  assert.equal(new Set(texts).size, mine.length - 1, 'én tekst for hver feil, men et nei er et nei');
+  for (const code of mine) assert.equal(W.linkNeedsYou(view(code)), true, code);
+  for (const code of ['server_unavailable', 'upstream_error', 'unknown', 'odd', 'noe helt nytt']) {
+    assert.equal(W.linkText(view(code)), 'Får ikke svar fra Google akkurat nå. Sving prøver igjen av seg selv.');
+    assert.equal(W.linkNeedsYou(view(code)), false);
+  }
+  assert.match(W.linkText(view('server_unavailable', false, new Date(2027, 0, 4, 7, 12).getTime())), /av seg selv\. Sist hentet kl\.\s07:12\.$/);
+  assert.match(W.linkText(view('tool_error', true)), /skrive/);
+  for (const code of ['absent', 'capability_disabled', 'held_export', 'blocked_by_policy']) assert.equal(W.linkNeedsYou(view(code)), false, 'det er ingenting å gjøre med det her');
+  assert.equal(W.linkNeedsYou({ on: true, fault: null }), false);
+});

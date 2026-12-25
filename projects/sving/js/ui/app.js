@@ -7,6 +7,7 @@ import { dayKey } from '../core/dates.js';
 import { cardToSign, morning } from '../core/day.js';
 import { receive } from '../core/pocket.js';
 import { position } from '../core/score.js';
+import { linkNeedsYou } from '../core/words.js';
 import { Bag } from './bag.js';
 import { Course } from './course.js';
 import { WaterSheet } from './day-sheets.js';
@@ -29,14 +30,17 @@ const TABS = [
 ];
 // The sheets somebody writes in. They are opened again if a new version of the page arrives meanwhile.
 const FORMS = { habit: HabitEditor, water: WaterSheet };
+// How long the first page of a new day waits for strokes from the widget.
+const PATIENCE = 4000;
 let count = 0;
 
 // asking: the cloud has not answered yet, so there may be newer days than the ones on this device.
-export function Root({ store, asking }) {
+export function Root({ store, link, asking }) {
   const [state, setState] = useState(store.get), [, sync] = useState(store.status), now = useNow();
   const today = dayKey(now, state.settings.dayStart), hour = now.getHours() + now.getMinutes() / 60;
   const [tab, setTab] = useKept('tab', 'today'), [sheets, setSheets] = useState([]), [scene, setScene] = useState(null);
-  const canvas = useRef(null), show = useRef(null), fly = useRef(false), pocket = useRef(null), begun = Object.keys(state.habits).length > 0;
+  const [alarm, setAlarm] = useState(false); // the link to the widget has stopped, and only the player can mend it
+  const canvas = useRef(null), show = useRef(null), fly = useRef(false), pocket = useRef([]), begun = Object.keys(state.habits).length > 0;
 
   useEffect(() => store.subscribe((s) => { setState(s); sync(store.status); }), []);
   useEffect(() => {
@@ -67,29 +71,38 @@ export function Root({ store, asking }) {
     const s = store.get(), due = cardToSign(s, today), at = position(s, today);
     if (due != null && !s.courses[due + 1]) open(SignSheet, { round: due, done: () => choose(due + 1) });
     else if (!s.courses[at.round]) choose(at.round);
-    else { setTab('today'); if (pocket.current?.ids.length) return; if (show.current) show.current.fly(); else fly.current = true; }
+    else { setTab('today'); if (pocket.current.some((x) => x.key === today)) return; if (show.current) show.current.fly(); else fly.current = true; }
   };
   const choose = (round) => { if (!store.get().courses[round]) open(NextCourse, { round, done: () => { fly.current = true; } }); };
 
   // Strokes ticked off on the widget. They are on the card at once, and the hole plays them when it can.
+  // Whoever comes with the link wants to see them. The ones that come through the sheet wait until today is looked at.
   const unpack = () => {
-    const { state: next, fresh } = receive(store.get(), takeCard(), today, Date.now()), was = pocket.current ?? { ids: [], n: 0 };
+    const { state: next, fresh } = receive(store.get(), takeCard(), today, Date.now());
     if (!fresh.length) return;
-    pocket.current = { ids: [...was.ids, ...fresh.filter((s) => s.key === today).map((s) => s.id)], n: was.n + fresh.length };
+    pocket.current.push(...fresh);
     setTab('today');
     store.set(next);
   };
+  useEffect(() => link.subscribe((view) => { pocket.current.push(...link.take()); setAlarm(linkNeedsYou(view)); }), []);
 
   useEffect(() => {
     if (!begun || asking) return;
+    let on = true;
     store.update((s) => A.open(s, today));
     unpack();
     addEventListener('hashchange', unpack);
-    const s = store.get(), report = morning(s, today);
-    act((x) => A.markSeen(x, today));
-    if (report) open(MorningSheet, { report, card: cardToSign(s, today), onward });
-    else if (s.settings.seen !== today || !s.courses[position(s, today).round]) onward();
-    return () => removeEventListener('hashchange', unpack);
+    const greet = () => {
+      if (!on) return;
+      const s = store.get(), { seen } = s.settings, report = morning(s, today);
+      act((x) => A.markSeen(x, today));
+      if (report) open(MorningSheet, { seen, onward });
+      else if (seen !== today || !s.courses[position(s, today).round]) onward();
+    };
+    // The evening's last strokes may lie on the widget, and they belong in the report of the morning.
+    if (link.view.on && store.get().settings.seen !== today) Promise.race([link.heard(), new Promise((late) => setTimeout(late, PATIENCE))]).then(greet);
+    else greet();
+    return () => { on = false; removeEventListener('hashchange', unpack); };
   }, [begun, asking, today]);
 
   // ---------- The scene ----------
@@ -112,10 +125,10 @@ export function Root({ store, asking }) {
   }, [scene, tab, sheets.length > 0, begun]);
 
   const app = {
-    state, store, today, hour, scene, tab, open, act, go, inViewer, quiet: !sheets.length,
+    state, store, link, alarm, today, hour, scene, tab, open, act, go, inViewer, quiet: !sheets.length,
     closeAll: () => setSheets([]),
     arrive: () => { const f = fly.current; fly.current = false; return f; },
-    delivered: () => { const p = pocket.current; pocket.current = null; return p; },
+    delivered: () => pocket.current.splice(0),
     sign: (round) => open(SignSheet, { round, done: () => { if (store.get().signed[round]) choose(round + 1); } }),
   };
   const Now = TABS.find((t) => t.id === tab).page, at = useMemo(() => position(state, today), [state, today]), accent = courseById(at.course).accent;
@@ -128,7 +141,7 @@ export function Root({ store, asking }) {
         ${begun && html`<div class="fade" />
           <nav class="tabs glass" role="tablist" aria-label="Sider">
             <span class="pill" style=${{ transform: `translateX(${TABS.findIndex((t) => t.id === tab) * 100}%)` }} />
-            ${TABS.map((t) => html`<button role="tab" aria-selected=${t.id === tab} onClick=${() => { wakeSound(); tap(); go(t.id); }}><${Icon} name=${t.icon} size=${25} />${t.label}</button>`)}
+            ${TABS.map((t) => html`<button role="tab" aria-selected=${t.id === tab} onClick=${() => { wakeSound(); tap(); go(t.id); }}><${Icon} name=${t.icon} size=${25} />${alarm && t.id === 'bag' && html`<i class="dot" />`}${t.label}</button>`)}
           </nav>`}
         ${sheets.map(({ key, View, props }) => html`<${View} key=${key} ...${props} onClose=${() => shut(key)} />`)}
       </div>

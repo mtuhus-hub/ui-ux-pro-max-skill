@@ -107,6 +107,14 @@ test('det pausen kostet, regnes fra den siste dagen du spilte', () => {
   assert.equal(m.after, 532);
 });
 
+test('morgenrapporten regnes om når slag fra i går kommer inn mens den står framme', () => {
+  const before = A.markSeen(A.open(play(withHabits(3), 'f--'), day(1)), START), shown = A.markSeen(before, day(1));
+  assert.equal(morning(shown, day(1)), null, 'den er sett');
+  assert.deepEqual(morning(shown, day(1), START), morning(before, day(1)), 'men kan leses en gang til for den som så den');
+  const late = ['b', 'c'].reduce((s, id) => A.strike(s, START, id, { v: 'f', at: 20 }, 30), shown);
+  assert.equal(morning(late, day(1), START).played.score, 0);
+});
+
 // ---------- Scorekortet ----------
 
 test('kortet kan signeres morgenen etter det attende hullet', () => {

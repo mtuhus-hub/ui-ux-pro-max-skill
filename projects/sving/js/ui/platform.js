@@ -15,6 +15,13 @@ export async function connectCloud(store) {
 
 export const inViewer = !!window.claude?.use;
 
+// The sheet that is shared with the widget lies in the player's own Google account, and is reached through their connector.
+export async function askSheet(tool, input) {
+  const mcp = await use('mcp');
+  if (!mcp) throw Object.assign(new Error('No connectors here'), { code: 'absent' });
+  return (await mcp.callTool('Google Sheets', tool, input, { cache: false })).payload;
+}
+
 // ---------- When a new version arrives ----------
 
 // The viewer then loads the page again under the user's hands. What is written but not saved yet is

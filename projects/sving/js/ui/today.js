@@ -43,16 +43,17 @@ export function Today() {
   useEffect(() => { pick(null); setSmall(null); setCall(null); setBusy(false); hold(null); turn.current++; }, [today]);
   useEffect(() => () => { turn.current++; }, []);
   useEffect(() => {
-    if (!scene) return;
-    const card = app.quiet ? app.delivered() : null;
-    if (card) catchUp(card, app.arrive()); else if (replay.current !== turn.current) scene.show(view, { fly: app.arrive() });
-  }, [view, scene, app.quiet]);
+    if (!scene || busy) return; // a ball is in the air, and what has come in meanwhile waits until it lies still
+    const card = app.quiet ? app.delivered() : [];
+    if (card.length) catchUp(card, app.arrive()); else if (replay.current !== turn.current) scene.show(view, { fly: app.arrive() });
+  }, [view, scene, app.quiet, busy]);
 
   // Strokes from the widget are on the card already. The hole shows the day without them, and then they are hit one by one.
-  const catchUp = async ({ ids, n }, fly) => {
+  const catchUp = async (card, fly) => {
     const mine = (replay.current = ++turn.current), still = () => mine === turn.current;
+    const ids = card.filter((x) => x.key === today && view.strokes.some((s) => s.id === x.id)).map((x) => x.id);
     const upTo = (i) => ({ ...view, strokes: view.strokes.filter((s) => !ids.slice(i).includes(s.id)) });
-    setCall({ text: fromWidget(n) });
+    setCall({ text: fromWidget(card.length) });
     await scene.show(upTo(0), { fly: fly && !ids.length });
     for (let i = 0; i < ids.length; i++) {
       await pause(500);

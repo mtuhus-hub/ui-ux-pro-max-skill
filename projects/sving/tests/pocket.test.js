@@ -26,6 +26,13 @@ test('slagene fra widgeten kommer på dagens kort, med klokkeslettet de ble slå
   assert.equal(state.days[START].t, NOW, 'dagen er endret nå, ikke da slaget ble slått');
 });
 
+test('en lenke fra widgeten uten ark, slik den faktisk skrev den', () => {
+  const { state } = receive(withHabits(3), '#kort0-5Pr1ZCw-5Pq1ZDw1aOD1bm4', day(1), NOW + 864e5);
+  const hits = (key) => Object.entries(state.days[key].done).map(([id, { v, at }]) => [id, v, clock(at)]);
+  assert.deepEqual(hits(START), [['a', 'f', '07:12'], ['b', 'l', '12:30'], ['c', 'f', '00:50']]);
+  assert.deepEqual(hits(day(1)), [['a', 'f', '06:41']]);
+});
+
 test('et slag etter midnatt hører til kvelden før', () => {
   const { state } = receive(withHabits(1), link([[START, ['a', 'f', '25:20']]]), START, NOW);
   const { at } = state.days[START].done.a;

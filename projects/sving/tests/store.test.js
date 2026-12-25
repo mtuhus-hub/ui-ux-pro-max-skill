@@ -192,3 +192,63 @@ test('en gammel utgave av appen skriver ikke over det en nyere har lagret', asyn
   assert.deepEqual(c.writes, []);
   assert.equal(c.docs.main.v, 99);
 });
+
+// ---------- Arket som deles med widgeten ----------
+
+const SHEET = 'ark_'.padEnd(44, 'x');
+
+test('hvilket ark widgeten deler, følger med til alle enhetene', async () => {
+  const c = cloud(toDocs(withHabits(2))), a = make(), b = make();
+  a.connect(c); b.connect(c);
+  c.emit(false);
+  assert.equal(a.link, null);
+  let told = 0;
+  b.subscribe(() => told++);
+  a.share({ sheet: SHEET }, 100);
+  await settle(60);
+  assert.deepEqual([a.link, b.link], [{ sheet: SHEET, off: false }, { sheet: SHEET, off: false }]);
+  assert.deepEqual(c.writes, ['link'], 'og bare det dokumentet skrives');
+  assert.ok(told > 0, 'den andre enheten får vite det');
+});
+
+test('koblingen skrus av og på uten at arket glemmes, og det siste valget vinner', async () => {
+  const c = cloud({ ...toDocs(withHabits(2)), link: { sheet: SHEET, t: 50 } }), a = make();
+  a.connect(c);
+  c.emit(false);
+  assert.deepEqual(a.link, { sheet: SHEET, off: false });
+  a.share({ off: true }, 60);
+  await settle();
+  assert.deepEqual(c.docs.link, { sheet: SHEET, off: true, t: 60 });
+  c.docs.link = { sheet: SHEET, off: false, t: 55 };
+  c.emit(false);
+  assert.equal(a.link.off, true, 'det som er eldre, teller ikke');
+});
+
+test('å begynne på nytt rører ikke koblingen, og arket kommer ikke med i sikkerhetskopien', async () => {
+  const c = cloud({ ...toDocs(withHabits(2)), link: { sheet: SHEET, t: 50 } }), a = make();
+  a.connect(c);
+  c.emit(false);
+  a.replace(withHabits(1));
+  await settle(60);
+  assert.deepEqual(a.link, { sheet: SHEET, off: false });
+  assert.deepEqual(c.docs.link, { sheet: SHEET, t: 50 });
+  assert.doesNotMatch(JSON.stringify(a.get()), /ark_/);
+});
+
+test('et ark alene får ikke appen til å lagre en tom bag', async () => {
+  const c = cloud({ link: { sheet: SHEET, t: 50 } }), a = make();
+  a.connect(c);
+  c.emit(false);
+  await settle();
+  assert.deepEqual(c.writes, []);
+  assert.deepEqual(a.link, { sheet: SHEET, off: false });
+});
+
+test('noe annet enn et ark i dokumentet er ingen kobling', async () => {
+  for (const link of [{ sheet: 7, t: 1 }, { sheet: 'kort', t: 1 }, { sheet: `${SHEET}/edit`, t: 1 }, {}]) {
+    const c = cloud({ ...toDocs(withHabits(1)), link }), a = make();
+    a.connect(c);
+    c.emit(false);
+    assert.equal(a.link, null, JSON.stringify(link));
+  }
+});

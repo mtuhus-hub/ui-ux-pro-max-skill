@@ -35,8 +35,7 @@ export function nextUp(state, key, hour) {
 }
 
 // What has been settled since the app was last open, or null when there is nothing to tell.
-export function morning(state, today) {
-  const { seen } = state.settings;
+export function morning(state, today, seen = state.settings.seen) {
   if (seen === today) return null;
   const since = history(state, today).filter((r) => !seen || r.key >= seen);
   const played = since.filter((r) => r.status === 'played').at(-1) ?? null;

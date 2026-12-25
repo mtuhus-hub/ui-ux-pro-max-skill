@@ -42,7 +42,15 @@ export function lateText(why, habit, today) {
   return `${reason}. Den er med fra ${next === addDays(today, 1) ? 'i morgen' : WEEKDAYS[weekday(next)]}.`;
 }
 
-export const fullText = (days) => `${cap(list(days.map((d) => WEEKDAYS[d])))} har fem slag fra før.`;
+export const fullText = (days) => `${days.length === 7 ? 'Alle dager' : cap(list(days.map((d) => WEEKDAYS[d])))} har fem slag fra før.`;
+
+// What stands under the days of a habit: which of them are full, and what it takes when that is in the way.
+// tried: someone wants a full day anyway.
+export function daysHint(days, full, tried) {
+  const stuck = full.length > 0 && (tried || full.length === 7 || full.some((d) => (days >> d) & 1));
+  return [!days && full.length < 7 && 'Velg minst én dag.', full.length && fullText(full), stuck && 'En annen vane må gi plass.'].filter(Boolean).join(' ') || null;
+}
+
 export const cleanCue = (s) => s.trim().replace(/^etter\s+/i, '').replace(/\.$/, '');
 
 export const toPar = (n) => (n === 0 ? 'På par' : `${cap(word(Math.abs(n)))} ${n < 0 ? 'under' : 'over'} par`);

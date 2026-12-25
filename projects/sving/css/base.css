@@ -63,6 +63,7 @@ dialog:focus-visible { outline: none; }
 .t-sub { font-size: 15px; line-height: 20px; text-wrap: pretty; }
 .t-foot { font-size: 13px; line-height: 18px; }
 .dim { color: var(--text-2); }
+.stop { color: var(--red); }
 .num { font-family: var(--round); font-variant-numeric: tabular-nums; }
 .balance { text-wrap: balance; }
 .pretty { text-wrap: pretty; }
@@ -101,7 +102,8 @@ button.row:active, a.row:active { background: var(--fill-2); }
 .btn.wide { width: 100%; }
 .btn.small { min-height: 36px; padding: 0 15px; border-radius: 18px; font-size: 15px; line-height: 20px; }
 .btn:active { transform: scale(.97); opacity: .82; }
-.btn:disabled { background: var(--fill); color: var(--text-2); pointer-events: none; }
+.btn:disabled, .btn[aria-disabled="true"] { background: var(--fill); color: var(--text-2); }
+.btn:disabled { pointer-events: none; }
 .link { color: var(--accent); min-height: 44px; display: inline-flex; align-items: center; }
 .link:active { opacity: .5; }
 .round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px; color: var(--accent); background: var(--cell); flex: none; }

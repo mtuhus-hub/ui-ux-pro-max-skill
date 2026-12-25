@@ -31,3 +31,6 @@ export function load(state, except) {
 
 // The weekdays that are already full for a habit that wants the given days.
 export const fullDays = (state, days, except) => load(state, except).flatMap((n, d) => (n >= MAX_PER_DAY && (days >> d) & 1 ? [d] : []));
+
+// The given days without the full ones: where one more habit can go.
+export const room = (state, days, except) => fullDays(state, days, except).reduce((left, d) => left & ~(1 << d), days);

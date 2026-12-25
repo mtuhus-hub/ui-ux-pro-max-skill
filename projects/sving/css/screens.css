@@ -246,6 +246,8 @@
 .daypick { display: flex; justify-content: space-between; width: 100%; gap: 4px; }
 .daypick button { width: 40px; height: 40px; border-radius: 20px; text-align: center; font-size: 15px; font-weight: 600; background: var(--fill-2); color: var(--text-2); transition: background .2s, color .2s; }
 .daypick button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.daypick button[aria-disabled="true"] { background: none; color: var(--text-3); box-shadow: inset 0 0 0 1.5px var(--fill-2); }
+.days { flex: 1; min-width: 0; display: grid; gap: 9px; padding: 2px 0; }
 .clock { border: 0; border-radius: 10px; padding: 6px 10px; background: var(--fill-2); font-size: 17px; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 4px; padding: 12px; justify-items: center; }
 .swatches button { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; }

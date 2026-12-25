@@ -60,6 +60,8 @@ Handicapet følger mønsteret fra det gamle EGA-systemet:
 - **En ny vane koster ikke et bom samme dag.** Er den delen av dagen over, eller er
   dagens hull spilt, er den med fra neste gang den står på planen. Vil du ha den på
   dagens hull likevel, legger du den til for i dag.
+- **En full dag er full.** En ny vane begynner på de dagene det er plass til, og skjemaet
+  sier hvilke som alt har fem slag. Vil du ha den der, må en annen vane gi plass.
 - **Et spilt hull står.** Stenger du banen etterpå, begynner pausen neste dag. Når
   kortet er signert, er dagene på det låst.
 
@@ -68,6 +70,7 @@ Handicapet følger mønsteret fra det gamle EGA-systemet:
 - Apples systemskrift, systemfarger og mønstre: stor tittel, grupperte lister, ark
   med håndtak, flytende meny.
 - Én ting får være høylytt: hullet. Alt rundt er stille.
+- «Legg i bagen» er aldri en død knapp. Mangler det noe, går den dit og sier hva.
 - Aksentfargen kommer fra banen du spiller, så appen skifter drakt hver 18. dag.
 - Språket er en god caddies: kort, tørt og konkret. Ingen utropstegn, ingen emojier,
   ingen peptalk.

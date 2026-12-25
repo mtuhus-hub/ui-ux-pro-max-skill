@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as A from '../js/core/actions.js';
 import { addDays } from '../js/core/dates.js';
+import { room } from '../js/core/schedule.js';
 import { dayResult, position, handicap } from '../js/core/score.js';
 import { withHabits, play, START } from './helpers.js';
 
@@ -158,6 +159,15 @@ test('en vane som gjør en dag for full, lagres ikke, og appen vet hvilken dag d
   assert.deepEqual(A.problem(s, h), { bag: false, full: [2] });
   assert.equal(A.saveHabit(s, h, START, 9), s);
   assert.equal(A.problem(s, { ...s.habits.a, name: 'Nytt navn' }), null, 'en vane som alt er i bagen kan endres');
+});
+
+test('en vane for hver dag får ikke plass når én dag er full, men den gjør det på resten', () => {
+  const s = withHabits(5, { e: { days: 0b0010010 } });
+  const h = { id: 'x', name: 'Én til', slot: 0, days: 0b1111111, color: 'blue', icon: 'golf' };
+  assert.equal(A.saveHabit(s, h, START, 9), s);
+  const fits = { ...h, days: room(s, h.days) };
+  assert.equal(A.problem(s, fits), null);
+  assert.equal(A.saveHabit(s, fits, START, 9).habits.x.days, 0b1101101);
 });
 
 test('et ekstra slag kan legges på dagens hull', () => {

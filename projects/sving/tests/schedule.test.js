@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planFor, plannedFor, load, fullDays } from '../js/core/schedule.js';
+import { planFor, plannedFor, load, fullDays, room } from '../js/core/schedule.js';
 import { withHabits, START } from './helpers.js';
 import { addDays } from '../js/core/dates.js';
 
@@ -34,4 +34,14 @@ test('fulle ukedager finnes, uten å telle vanen selv eller uttatte vaner', () =
   assert.deepEqual(fullDays(s, 0b0000011, 'e'), [0]);
   s.habits.a.to = START;
   assert.deepEqual(fullDays(s, 0b0000011, 'f'), []);
+});
+
+test('en ny vane får dagene det er plass til', () => {
+  const s = withHabits(6, { f: { days: 0b0000001 }, e: { days: 0b0000011 } });
+  assert.deepEqual(load(s), [6, 5, 4, 4, 4, 4, 4]);
+  assert.equal(room(s, 0b1111111), 0b1111100);
+  assert.equal(room(s, 0b0000110), 0b0000100);
+  assert.equal(room(s, 0b0000011), 0, 'ingen av dagene har plass');
+  assert.equal(room(s, 0b0000011, 'e'), 0b0000010, 'vanen står ikke i veien for seg selv');
+  assert.equal(room(withHabits(4), 0b1111111), 0b1111111);
 });

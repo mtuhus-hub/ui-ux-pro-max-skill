@@ -84,6 +84,18 @@ test('dager som er fulle, ramses opp som man sier det', () => {
   assert.equal(W.fullText([2]), 'Onsdag har fem slag fra før.');
   assert.equal(W.fullText([0, 4]), 'Mandag og fredag har fem slag fra før.');
   assert.equal(W.fullText([0, 2, 4]), 'Mandag, onsdag og fredag har fem slag fra før.');
+  assert.equal(W.fullText([0, 1, 2, 3, 4, 5, 6]), 'Alle dager har fem slag fra før.');
+});
+
+test('under dagene står det hvilke som er fulle, og hva som skal til', () => {
+  assert.equal(W.daysHint(0b1111111, []), null, 'ingenting å si når alt har plass');
+  assert.equal(W.daysHint(0b1111111, [], true), null, 'dagen fikk plass i mellomtiden');
+  assert.equal(W.daysHint(0, []), 'Velg minst én dag.');
+  assert.equal(W.daysHint(0b1101101, [1, 4]), 'Tirsdag og fredag har fem slag fra før.');
+  assert.equal(W.daysHint(0, [1, 4]), 'Velg minst én dag. Tirsdag og fredag har fem slag fra før.');
+  assert.equal(W.daysHint(0b1101101, [1, 4], true), 'Tirsdag og fredag har fem slag fra før. En annen vane må gi plass.', 'når noen prøver en full dag');
+  assert.equal(W.daysHint(0b0000010, [1, 4]), 'Tirsdag og fredag har fem slag fra før. En annen vane må gi plass.', 'når vanen står på en full dag');
+  assert.equal(W.daysHint(0, [0, 1, 2, 3, 4, 5, 6]), 'Alle dager har fem slag fra før. En annen vane må gi plass.');
 });
 
 test('hvor mange mulligan som er igjen, sagt med ord', () => {

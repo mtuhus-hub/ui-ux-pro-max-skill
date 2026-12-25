@@ -127,8 +127,9 @@ export function Row({ lead, title, sub, value, chev, onClick, tone = '', disable
 export const Feel = () => feels() && html`
   <label class="feel" aria-hidden="true"><input type="checkbox" tabindex="-1" ref=${(el) => el?.setAttribute('switch', '')} onClick=${(e) => e.stopPropagation()} /></label>`;
 
-export const Btn = ({ kind = '', wide, small, icon, onClick, disabled, children }) => html`
-  <button class=${`btn ${kind} ${wide ? 'wide' : ''} ${small ? 'small' : ''}`} onClick=${onClick} disabled=${disabled}>${icon && html`<${Icon} name=${icon} size=${18} />`}${children}${kind.startsWith('main') && html`<${Feel} />`}</button>`;
+// waits: it looks like a button that cannot be used yet, but it takes a tap, so it can show what is missing.
+export const Btn = ({ kind = '', wide, small, icon, onClick, disabled, waits, children }) => html`
+  <button class=${`btn ${kind} ${wide ? 'wide' : ''} ${small ? 'small' : ''}`} onClick=${onClick} disabled=${disabled} aria-disabled=${waits ? 'true' : null}>${icon && html`<${Icon} name=${icon} size=${18} />`}${children}${kind.startsWith('main') && html`<${Feel} />`}</button>`;
 
 // A line about a day. It is saved while it is written, so nothing is lost if the app is put away in the middle of it.
 export function Note({ text, onSave, rows = '1', placeholder = 'Din egen linje om dagen' }) {

@@ -1,15 +1,16 @@
 // One habit: how it is going, and the form where it is made or changed.
 
-import { html } from '../../vendor/preact.js';
+import { html, useRef, useState } from '../../vendor/preact.js';
 import * as A from '../core/actions.js';
 import { shortDate, WEEKDAYS } from '../core/dates.js';
+import { fullDays, room } from '../core/schedule.js';
 import { habitStats, lately, typicalTime } from '../core/stats.js';
 import { MAX_IN_BAG } from '../core/state.js';
-import { cleanCue, cueText, daysText, fullText, lateText } from '../core/words.js';
+import { cleanCue, cueText, daysHint, daysText, lateText } from '../core/words.js';
 import { COLORS, freeColor, tile } from './colors.js';
-import { tap } from './haptics.js';
+import { bump, tap } from './haptics.js';
 import { HABIT_ICONS, Icon } from './icons.js';
-import { Btn, Row, Section, Segmented, Sheet, Switch, Tile, useApp } from './kit.js';
+import { Btn, reduced, Row, Section, Segmented, Sheet, Switch, Tile, useApp } from './kit.js';
 import { useKept } from './platform.js';
 
 const WORDS = { f: 'slått', l: 'lagt opp', '-': 'bom' };
@@ -48,9 +49,12 @@ export function HabitSheet({ id, onClose }) {
 const PARTS = ['Morgen', 'Dag', 'Kveld'].map((label, value) => ({ label, value }));
 const LETTERS = ['M', 'T', 'O', 'T', 'F', 'L', 'S'];
 
-export const DayPicker = ({ days, onChange, label = 'Dager' }) => html`
-  <div class="daypick" role="group" aria-label=${label}>${LETTERS.map((l, d) => html`
-    <button type="button" aria-label=${WEEKDAYS[d]} aria-pressed=${!!((days >> d) & 1)} onClick=${() => { tap(); onChange(days ^ (1 << d)); }}>${l}</button>`)}</div>`;
+// A day that is full cannot be chosen, but it takes the tap, so it can say why.
+const DayPicker = ({ days, full, onChange, onFull }) => html`
+  <div class="daypick" role="group" aria-label="Dager">${LETTERS.map((l, d) => {
+    const on = !!((days >> d) & 1), shut = !on && full.includes(d);
+    return html`<button type="button" aria-label=${shut ? `${WEEKDAYS[d]}, full` : WEEKDAYS[d]} aria-pressed=${on} aria-disabled=${shut ? 'true' : null} onClick=${() => { tap(); if (shut) onFull(); else onChange(days ^ (1 << d)); }}>${l}</button>`;
+  })}</div>`;
 
 const text = (value, change, placeholder, more) => html`<input class="field" type="text" enterkeyhint="done" maxlength="120" ...${more} placeholder=${placeholder} aria-label=${placeholder} value=${value} onInput=${(e) => change(e.currentTarget.value)} onKeyDown=${(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />`;
 
@@ -61,24 +65,35 @@ export const newId = () => `h${Date.now().toString(36)}${(made++).toString(36)}`
 // hole whatever the hour.
 export function HabitEditor({ id, idea, now, onSave, onClose }) {
   const { state, today, hour, act } = useApp(), old = id ? state.habits[id] : null;
-  const [h, set] = useKept('habit', () => old ?? { id: newId(), name: '', full: '', lay: '', cue: '', time: null, slot: 0, days: 127, icon: 'star', ...idea, color: freeColor(state.habits, idea?.color) });
-  const put = (patch) => set((x) => ({ ...x, ...patch }));
-  const wrong = A.problem(state, h), full = wrong?.full ?? [], ok = h.name.trim() && h.days && !wrong;
+  const [draft, set] = useKept('habit', () => old ?? { id: newId(), name: '', full: '', lay: '', cue: '', time: null, slot: 0, days: 127, icon: 'star', ...idea, color: freeColor(state.habits, idea?.color) });
+  // What is on its way into the bag takes the days that have room, so it can go straight in.
+  const h = old && !old.to ? draft : { ...draft, days: room(state, draft.days, draft.id) };
+  const [tried, attempt] = useState(null), name = useRef(null), when = useRef(null); // tried: what stopped the last tap
+  const put = (patch) => { attempt(null); set((x) => ({ ...x, ...patch })); };
+  const full = fullDays(state, 127, h.id), wrong = A.problem(state, h), hint = daysHint(h.days, full, tried === 'full');
+  const missing = wrong?.bag ? 'bag' : !h.name.trim() ? 'name' : !h.days || wrong ? 'days' : null;
+  // The button has no room to say what is missing, so it goes there instead.
+  const point = () => {
+    bump();
+    attempt(missing);
+    if (missing === 'name') { name.current.focus(); return; }
+    document.activeElement?.blur?.();
+    (missing === 'bag' ? name : when).current.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
+  };
   const save = (leave) => {
     const done = { ...h, name: h.name.trim(), full: h.full.trim(), lay: h.lay.trim(), cue: cleanCue(h.cue), to: null };
     if (onSave) onSave(done); else act((s, t) => { const next = A.saveHabit(s, done, today, t, hour); return now ? A.addToday(next, today, done.id, t) : next; });
     tap();
     leave();
   };
-  const why = wrong?.bag ? `Bagen er full. Det er plass til ${MAX_IN_BAG} køller, akkurat som i golf.`
-    : full.length ? fullText(full) : !h.days ? 'Velg minst én dag.' : null;
   const wait = !onSave && !now && A.late(state, h, today, hour);
 
   return html`
     <${Sheet} title=${old ? 'Endre vane' : 'Ny vane'} size="tall" onClose=${onClose}
-      right=${(leave) => html`<${Btn} kind="main" small disabled=${!ok} onClick=${() => save(leave)}>${old ? 'Lagre' : 'Legg i bagen'}<//>`}>${(leave) => html`
+      right=${(leave) => html`<${Btn} kind="main" small waits=${missing} onClick=${() => (missing ? point() : save(leave))}>${old ? 'Lagre' : 'Legg i bagen'}<//>`}>${(leave) => html`
       <section class="habit-head"><${Tile} icon=${h.icon} color=${h.color} size=${72} />
-        <input class="field name" type="text" maxlength="40" enterkeyhint="done" placeholder="Navn" aria-label="Navn" value=${h.name} onInput=${(e) => put({ name: e.currentTarget.value })} onKeyDown=${(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+        <input ref=${name} class="field name" type="text" maxlength="40" enterkeyhint="done" placeholder=${tried === 'name' ? 'Gi vanen et navn' : 'Navn'} aria-label="Navn" aria-invalid=${tried === 'name' ? 'true' : null} value=${h.name} onInput=${(e) => put({ name: e.currentTarget.value })} onKeyDown=${(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+        ${wrong?.bag && html`<p class=${`t-sub balance ${tried === 'bag' ? 'stop' : 'dim'}`}>${`Bagen er full. Det er plass til ${MAX_IN_BAG} køller, akkurat som i golf.`}</p>`}
       </section>
       <${Section} foot="Den lille er for dagene som blåser. Så liten at du ikke har noe å skylde på.">
         <div class="group">
@@ -86,11 +101,12 @@ export function HabitEditor({ id, idea, now, onSave, onClose }) {
           <label class="row two"><span>Legg opp</span>${text(h.lay, (v) => put({ lay: v }), 'Rundt kvartalet')}</label>
         </div>
       <//>
-      <${Section} title="Når" foot=${why ?? (wait ? lateText(wait, h, today) : 'Heng den på noe du gjør uansett. Det virker bedre enn et klokkeslett.')}>
+      <${Section} title="Når" foot=${wait ? lateText(wait, h, today) : 'Heng den på noe du gjør uansett. Det virker bedre enn et klokkeslett.'}>
         <div class="group">
           <label class="row two"><span>Etter</span>${text(h.cue, (v) => put({ cue: v }), 'første kaffe', { autocapitalize: 'none' })}</label>
           <div class="row"><${Segmented} label="Tid på dagen" options=${PARTS} value=${h.slot} onChange=${(slot) => put({ slot })} /></div>
-          <div class="row"><${DayPicker} days=${h.days} onChange=${(days) => put({ days })} /></div>
+          <div class="row"><div class="days" ref=${when}><${DayPicker} days=${h.days} full=${full} onChange=${(days) => put({ days })} onFull=${() => attempt('full')} />
+            ${hint && html`<p class=${`t-foot pretty ${tried === 'days' || tried === 'full' ? 'stop' : 'dim'}`} role="status">${hint}</p>`}</div></div>
           <div class="row"><span class="grow">Fast klokkeslett</span>
             ${h.time && html`<input class="clock num" type="time" aria-label="Klokkeslett" value=${h.time} onInput=${(e) => put({ time: e.currentTarget.value || null })} />`}
             <${Switch} on=${!!h.time} label="Fast klokkeslett" onChange=${(on) => put({ time: on ? ['07:00', '12:00', '20:00'][h.slot] : null })} /></div>

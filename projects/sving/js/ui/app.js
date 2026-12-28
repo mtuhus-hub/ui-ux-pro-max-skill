@@ -108,13 +108,17 @@ export function Root({ store, link, asking }) {
   // ---------- The scene ----------
 
   useEffect(() => { scene?.light(hour); }, [scene, Math.round(hour * 4)]);
-  // The words of the start cover more of a short screen, so there the ball goes further up.
+  // The words of the start lie over the lower part of the hole, and cover more of it on a short screen. Where there is
+  // room for a side, they stand beside it instead.
   useEffect(() => {
     if (!scene) return;
-    const lift = () => { scene.lift = begun ? 0 : Math.min(0.4, 0.2 + Math.max(0, 780 - innerHeight) / 1300); };
-    lift();
-    addEventListener('resize', lift);
-    return () => removeEventListener('resize', lift);
+    const clear = () => {
+      const side = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--side')) || 0;
+      scene.shift(begun ? {} : side ? { aside: side / 2 / innerWidth } : { lift: Math.min(0.4, 0.2 + Math.max(0, 780 - innerHeight) / 1300) });
+    };
+    clear();
+    addEventListener('resize', clear);
+    return () => removeEventListener('resize', clear);
   }, [scene, begun]);
   useEffect(() => {
     if (!scene) return;

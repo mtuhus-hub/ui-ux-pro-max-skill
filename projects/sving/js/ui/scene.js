@@ -29,7 +29,8 @@ export class Scene {
   fit() { const { clientWidth: w, clientHeight: h } = this.canvas.parentNode; this.stage.resize(w, h); if (this.stage.hole && !this.stage.busy) this.stage.snap(); }
 
   set live(on) { this.stage.live = on; }
-  set lift(share) { this.stage.lift = share; this.fit(); }
+  // How far the hole moves up and to the left, as shares of the picture, to stand clear of what covers the rest of it.
+  shift({ lift = 0, aside = 0 }) { Object.assign(this.stage, { lift, aside }); this.fit(); }
 
   light(hour) { if (hour !== this.hour) { this.hour = hour; this.stage.setLight(hour); } }
 

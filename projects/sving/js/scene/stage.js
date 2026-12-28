@@ -189,8 +189,9 @@ export class Stage {
     const c = this.camera;
     c.aspect = w / h;
     c.fov = clamp((2 * Math.atan(Math.tan(18.5 * RAD) / c.aspect)) / RAD, 37, 58);
-    // When something covers the bottom of the picture, everything moves up by that share.
-    if (this.lift) c.setViewOffset(w, h, 0, h * this.lift, w, h); else c.clearViewOffset();
+    // When something covers a part of the picture, everything moves up or to the left by that share.
+    const { lift = 0, aside = 0 } = this;
+    if (lift || aside) c.setViewOffset(w, h, w * aside, h * lift, w, h); else c.clearViewOffset();
     c.updateProjectionMatrix();
     this.pixel.value = (2 * Math.tan((c.fov * RAD) / 2)) / h;
   }

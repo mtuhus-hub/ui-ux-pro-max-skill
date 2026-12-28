@@ -288,6 +288,8 @@
 @media (min-width: 860px) {
   :root { --side: 452px; }
   .app:not(.starting) .scene { inset: 0 var(--side) 0 0; height: 100%; }
+  .start::before { inset: 0 0 0 auto; width: calc(var(--side) + 220px); background: linear-gradient(to right, transparent, rgb(6 26 24 / .6) 260px); -webkit-mask: linear-gradient(transparent 18%, #000 62%); mask: linear-gradient(transparent 18%, #000 62%); }
+  .start-in { width: var(--side); margin: 0 0 0 auto; padding-inline: 28px; }
   .page.today { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); }
   .today .hero { position: sticky; top: 0; height: 100dvh; }
   .today .panel { border-radius: 0; min-height: 100%; padding-top: calc(var(--safe-top) + 26px); }

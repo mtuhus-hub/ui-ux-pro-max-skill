@@ -7,7 +7,7 @@ import { calendarFile } from '../core/calendar.js';
 import { COURSES, courseById } from '../core/courses.js';
 import { addDays, dateText, dayKey } from '../core/dates.js';
 import { cardToSign, dayView, morning, roundSummary } from '../core/day.js';
-import { fmtHcp, parFor, scoreName } from '../core/score.js';
+import { fmtHcp, handicap, parFor, REST_AFTER, scoreName } from '../core/score.js';
 import { emptyState, HOLES } from '../core/state.js';
 import { bestStroke } from '../core/stats.js';
 import { validate } from '../core/sync.js';
@@ -26,7 +26,10 @@ import { clap, wakeSound } from './sound.js';
 // seen: the day the app was last looked at. The report is worked out again if more of yesterday comes in from the widget.
 export function MorningSheet({ seen, onward, onClose }) {
   const { state, today, act } = useApp(), report = useRef(null), card = cardToSign(state, today);
-  const { played, hole, before, after, away, idle } = (report.current = morning(state, today, seen) ?? report.current), day = played && state.days[played.key];
+  // Once the empty days are closed they are no longer in the report. It stands as it was, so that they can be opened again.
+  const shut = !!report.current && A.daysClosed(state, report.current.from, today);
+  if (!shut) report.current = morning(state, today, seen) ?? report.current;
+  const { played, hole, before, away, idle, from } = report.current, after = shut ? handicap(state, today) : report.current.after, day = played && state.days[played.key];
   const best = played && bestText(bestStroke(state, played.key), state), moved = after - before, wind = state.days[today]?.wind ?? null, nth = Object.keys(state.days).length;
   const plan = state.days[today]?.plan?.length > 0, back = away > 1 && backText(state.settings.why);
   return html`
@@ -37,6 +40,8 @@ export function MorningSheet({ seen, onward, onClose }) {
           <h2 class="t-1">${scoreName(played.score)} på hull ${hole}</h2>${best && html`<p class="dim balance">${best.name === 'Over vannet' ? best.why : `${best.name}. ${best.why}`}</p>`}</section>`}
       <section class="group morning-hcp"><p class="dim">Handicap</p><p class="hcp-now"><${Rolling} from=${before} to=${after} format=${fmtHcp} /></p>
         <p class="dim balance">${away ? awayText({ away, before: idle, after }) : moved < 0 ? `Ned ${fmtHcp(-moved)} siden sist.` : moved > 0 ? `Opp ${fmtHcp(moved)}. Den tåler det.` : 'Uendret. Bufferen tok den.'}</p></section>
+      ${away > REST_AFTER && html`<${Section} foot="For ferie og sykdom. Da teller de ikke, verken i handicapet eller i tallene for hver vane.">
+        <div class="group"><div class="row"><span class="grow">Steng disse dagene</span><${Switch} label="Steng disse dagene" on=${shut} onChange=${(on) => { tap(); act((s, t) => A.closeDays(s, from, on ? today : null, t)); }} /></div></div><//>`}
       ${day?.note && html`<div class="group"><${Row} title=${`«${day.note}»`} /></div>`}
       ${nth >= 4 && plan && html`<${Section} title="Hvordan er det ute i dag?"><${Segmented} label="Vind" options=${WINDS.map((w, value) => ({ value, label: w.name }))} value=${wind} onChange=${(v) => act((s, t) => A.setWind(s, today, v, t))} /><//>`}
       <${Btn} kind="main" wide icon=${card != null ? 'signature' : null} onClick=${() => { wakeSound(); tap(); leave(); }}>${card != null ? 'Signer kortet' : 'Til dagens hull'}<//>`}
@@ -176,6 +181,7 @@ const RULES = [
   ['Legg opp', 'Den lille versjonen teller som gjort. Det er den som holder deg i spill når dagen blåser.'],
   ['Vannhinderet', 'Den ene tingen du helst vil utsette. Kommer du over, får du ett slag i pluss. Lar du være, koster det ingenting.'],
   ['Handicapet', `Alle starter på 54. Par eller bedre tar det ned, mye i starten og lite når du blir god. Ett eller to bom er innenfor bufferen. Flere, eller en tom dag, gir 0,1 opp. Etter tre tomme dager står det stille.`],
+  ['Tallene for hver vane', 'Handicapet tilgir et langt fravær. Det gjør ikke disse. Hver dag vanen sto på planen, teller, bortsett fra når banen var stengt.'],
   ['Mulligan', 'To på hver bane. Dagen strykes, og hullet spilles på nytt.'],
   ['Kortet', `Etter ${HOLES} hull signerer du og velger neste bane. Et levert kort kan ikke rettes.`],
   ['Rent treff', 'Slipp ballen akkurat når ringen lukkes: tre deler opp, én ned. Det er bare for moro. Gjort er gjort.'],

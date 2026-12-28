@@ -194,6 +194,11 @@ export function openCourse(state, key, t) {
   };
 }
 
+// Days that are gone, closed afterwards by someone who was ill or away: from the first one and up to, but not including,
+// the other. Without an end it is taken back.
+export const closeDays = (state, from, to, t) => ({ ...state, closed: [...state.closed.filter((c) => c.from !== from), { from, to: to ?? from, ...(!to && { gone: true }), t }] });
+export const daysClosed = (state, from, to) => state.closed.some((c) => c.from === from && c.to === to && !c.gone);
+
 // ---------- Settings ----------
 
 export const setSettings = (state, patch, t) => ({ ...state, settings: { ...state.settings, ...patch, t } });

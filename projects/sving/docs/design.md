@@ -52,6 +52,13 @@ Handicapet følger mønsteret fra det gamle EGA-systemet:
 
 - **Borte er ikke tapt.** Etter tre dager på rad uten slag stenger banen seg selv.
   Et fravær koster aldri mer enn 0,3.
+- **Handicapet tilgir. Tallene for hver vane gjør ikke det.** Der teller hver dag vanen sto
+  på planen, også mens banen hvilte og når dagen fikk mulligan. Sju slåtte og ti glemte er
+  41 %, ikke 70. Bare stengt bane holdes utenfor. Prognosen under «Neste merke» regner også
+  med at dagene uten golf gjentar seg.
+- **Ferie og sykdom kan stenges i ettertid.** Er du tilbake etter flere enn tre tomme dager,
+  spør rapporten. Færre enn det er mulliganene til for, så en dårlig helg ikke kan viskes
+  ut med ett trykk.
 - **Legg opp:** hver vane har en liten versjon som teller som gjort.
 - **Mulligan:** to per bane. Dagen strykes, og hullet spilles på nytt.
 - **Vannhinder:** den ene tingen du helst utsetter. Å la være koster ingenting, men

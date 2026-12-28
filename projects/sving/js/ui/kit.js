@@ -197,18 +197,19 @@ export function HandicapWheel({ value, onChange }) {
 
 // Counts from one number to another, one tick at a time.
 export function Rolling({ from, to, format, delay = 700, ms = 1300 }) {
-  const [n, set] = useState(from);
+  const [n, set] = useState(from), at = useRef(from); // at: the number that stands there now, and the next roll begins from it
   useEffect(() => {
-    if (from === to || reduced()) { set(to); return; }
-    let raf, last = from, begin = performance.now() + delay;
+    const first = at.current;
+    if (first === to || reduced()) { set((at.current = to)); return; }
+    let raf, begin = performance.now() + delay;
     const step = (now) => {
-      const p = Math.min(1, Math.max(0, (now - begin) / ms)), v = Math.round(from + (to - from) * (1 - (1 - p) ** 2.4));
-      if (v !== last) { last = v; set(v); bump(4); tick(); }
+      const p = Math.min(1, Math.max(0, (now - begin) / ms)), v = Math.round(first + (to - first) * (1 - (1 - p) ** 2.4));
+      if (v !== at.current) { set((at.current = v)); bump(4); tick(); }
       if (p < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [from, to]);
+  }, [to]);
   return html`<span class="num">${format(n)}</span>`;
 }
 

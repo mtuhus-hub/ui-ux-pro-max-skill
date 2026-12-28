@@ -61,7 +61,7 @@ export function bestText(best, state) {
     return { name: 'Over vannet', why };
   }
   const why = {
-    back: () => `Tilbake etter ${word(best.misses)} bom på rad.`,
+    back: () => (best.misses > 12 ? 'Første gang på lenge.' : `Tilbake etter ${word(best.misses)} bom på rad.`),
     first: () => 'Første gang den sitter.',
     rare: () => `Den har sittet ${best.done} av ${best.planned} ganger. Denne gangen satt den.`,
     wind: () => 'Slått i kuling.',

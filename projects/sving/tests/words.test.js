@@ -45,6 +45,8 @@ test('dagens beste slag får en grunn', () => {
   assert.equal(W.bestText({ kind: 'water', text: 'Ringe Ola', days: 0 }, s).why, '«Ringe Ola», samme dag som du skrev det opp.');
   assert.equal(W.bestText({ kind: 'water', text: 'Ringe Ola', days: 1 }, s).why, '«Ringe Ola» hadde ligget foran deg i én dag.');
   assert.deepEqual(W.bestText({ kind: 'back', id: 'a', misses: 4 }, s), { name: 'Styrke', why: 'Tilbake etter fire bom på rad.' });
+  assert.equal(W.bestText({ kind: 'back', id: 'a', misses: 12 }, s).why, 'Tilbake etter tolv bom på rad.');
+  assert.equal(W.bestText({ kind: 'back', id: 'a', misses: 40 }, s).why, 'Første gang på lenge.', 'så mange trenger ingen å få opplest');
   assert.equal(W.bestText({ kind: 'rare', id: 'a', done: 3, planned: 9 }, s).why, 'Den har sittet 3 av 9 ganger. Denne gangen satt den.');
   assert.equal(W.bestText(null, s), null);
 });

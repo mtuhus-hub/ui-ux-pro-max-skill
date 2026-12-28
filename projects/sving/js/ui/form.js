@@ -35,7 +35,7 @@ export function Form() {
       ${golf == null && html`<div class="group"><${Row} lead=${html`<${Tile} icon="golf" color="mint" />`} title="Legg inn golfhandicapet ditt" sub="Da har du et tall å slå" chev onClick=${() => open(HandicapSheet)} /></div>`}
       ${tips.length > 0 && html`<${Section} title="Fra caddien"><div class="tips">${tips.map((t) => html`<${Tip} key=${t.id} tip=${t} />`)}</div><//>`}
       ${habits.length > 0 && html`
-        <${Section} title="Slagene" foot=${played ? 'De siste fjorten gangene, og hvor ofte du slår de siste tretti dagene.' : null}>
+        <${Section} title="Slagene" foot=${played ? 'De siste fjorten gangene på planen, og hvor ofte du slo dem de siste tretti dagene. Bare dager banen var stengt, holdes utenfor.' : null}>
           <div class="group">${habits.map((h) => html`
             <${Row} lead=${html`<${Tile} icon=${h.icon} color=${h.color} />`} title=${h.name} value=${html`<span class="num">${percent(habitStats(state, h.id, today, 30).rate)}</span>`} onClick=${() => open(HabitSheet, { id: h.id })}
               sub=${html`<${Dots} list=${lately(state, h.id, today)} color=${h.color} />`} />`)}</div>

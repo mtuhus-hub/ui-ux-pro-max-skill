@@ -25,15 +25,15 @@ export function parDays(from, to) {
 
 const SAMPLE = 21, ENOUGH = 5, HORIZON = 730;
 
-// The first morning the handicap reaches the target if the last three weeks repeat themselves.
+// The first morning the handicap reaches the target if the last three weeks repeat themselves, the still days too.
 // Null when there is too little to go on, or when the current form never gets there.
 export function eta(state, today, target) {
-  const form = history(state, today).filter((r) => r.status !== 'closed' && r.status !== 'mulligan' && !r.resting).slice(-SAMPLE);
+  const form = history(state, today).filter((r) => r.status !== 'closed').slice(-SAMPLE);
   if (form.filter((r) => r.status === 'played').length < ENOUGH) return null;
   let h = handicap(state, today);
   for (let i = 0; i < HORIZON; i++) {
     const r = form[i % form.length];
-    h = r.status === 'played' ? step(h, r.score) : r.status === 'blank' ? Math.min(TOP, h + 1) : h;
+    h = r.status === 'played' ? step(h, r.score) : r.status === 'blank' && !r.resting ? Math.min(TOP, h + 1) : h;
     if (h <= target) return addDays(today, i + 1);
   }
   return null;

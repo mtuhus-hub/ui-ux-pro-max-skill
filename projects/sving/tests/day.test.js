@@ -89,6 +89,7 @@ test('etter fravær teller det bare dagene det gjaldt', () => {
   s = A.setSettings(s, { seen: day(1) }, 9);
   const m = morning(s, day(7));
   assert.equal(m.away, 5);
+  assert.equal(m.from, day(2), 'den første dagen uten slag');
   assert.equal(m.played.key, day(1), 'den siste runden er heller ikke vist ennå');
   assert.equal(m.after - m.before, -10 + 3);
 });

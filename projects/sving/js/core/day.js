@@ -41,7 +41,7 @@ export function morning(state, today, seen = state.settings.seen) {
   const played = since.filter((r) => r.status === 'played').at(-1) ?? null;
   const empty = since.filter((r) => r.status === 'blank' && (!played || r.key > played.key)), away = empty.length;
   if (!played && !away) return null;
-  return { played, away, idle: empty[0]?.before ?? null, hole: played && position(state, played.key).hole, before: since[0].before, after: since.at(-1).after };
+  return { played, away, from: empty[0]?.key ?? null, idle: empty[0]?.before ?? null, hole: played && position(state, played.key).hole, before: since[0].before, after: since.at(-1).after };
 }
 
 // The rounds on a course that have begun, oldest first. The next course can be chosen while the last day of a card still runs.

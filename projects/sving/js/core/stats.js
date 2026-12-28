@@ -5,8 +5,9 @@ import { history } from './score.js';
 // How close to the top of the swing a release must be to count as pure. See js/ui/swing.js.
 export const PURE = 0.75;
 
-// Days that say something about a habit: played, or left blank while the course was open.
-const counted = (state, until) => history(state, until).filter((r) => r.status === 'played' || (r.status === 'blank' && !r.resting));
+// The handicap forgives a long absence, and a mulligan strikes out a hole. These numbers do neither: every day the habit
+// was planned counts, unless the course was closed.
+const counted = (state, until) => history(state, until).filter((r) => r.status !== 'closed');
 
 const strokeOn = (state, key, id) => state.days[key]?.done?.[id];
 

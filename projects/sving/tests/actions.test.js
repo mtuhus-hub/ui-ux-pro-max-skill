@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as A from '../js/core/actions.js';
 import { addDays } from '../js/core/dates.js';
 import { dayResult, position, handicap } from '../js/core/score.js';
+import { merge } from '../js/core/sync.js';
 import { withHabits, play, START } from './helpers.js';
 
 const D = (n) => addDays(START, n);
@@ -122,6 +123,21 @@ test('å stenge og åpne samme dag etterlater ingenting', () => {
   let s = A.closeCourse(withHabits(3), START, 1);
   s = A.openCourse(s, START, 2);
   assert.deepEqual(s.closed.filter((c) => !c.gone), []);
+});
+
+test('banen kan stenges for dager som er gått, og det kan angres', () => {
+  let s = play(withHabits(3), 'fff', 'fff', '', '', '', '', '', '');
+  const shut = A.closeDays(s, D(2), D(8), 5);
+  assert.equal(handicap(shut, D(8)), 520, 'handicapet er der det var');
+  assert.deepEqual([D(1), D(2), D(7), D(8)].map((d) => dayResult(shut, d).status), ['played', 'closed', 'closed', 'blank']);
+  assert.equal(A.closedSince(shut, D(8)), null, 'og i dag er den åpen');
+  assert.equal(A.daysClosed(shut, D(2), D(8)), true);
+  assert.equal(A.daysClosed(s, D(2), D(8)), false);
+  const open = A.closeDays(shut, D(2), null, 6);
+  assert.equal(handicap(open, D(8)), handicap(s, D(8)));
+  assert.equal(A.daysClosed(open, D(2), D(8)), false);
+  assert.deepEqual(open.closed.filter((c) => !c.gone), []);
+  assert.equal(merge(shut, open).closed[0].gone, true, 'det siste valget vinner på den andre enheten også');
 });
 
 test('neste bane velges én gang per runde', () => {

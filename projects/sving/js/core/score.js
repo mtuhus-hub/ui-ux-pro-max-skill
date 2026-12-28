@@ -5,7 +5,8 @@ import { HOLES } from './state.js';
 // Handicap is kept in whole tenths, 540 is 54,0, so it never drifts.
 export const TOP = 540;
 export const FLOOR = -80;
-const REST_AFTER = 3;
+// Blank days in a row before the course closes itself.
+export const REST_AFTER = 3;
 
 const isClosed = (state, key) => state.closed.some((c) => c.from <= key && (!c.to || key < c.to));
 

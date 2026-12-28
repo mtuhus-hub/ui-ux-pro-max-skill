@@ -3,7 +3,7 @@
 
 import { html, useEffect, useMemo, useRef, useState } from '../../vendor/preact.js';
 import * as A from '../core/actions.js';
-import { calendarFile } from '../core/calendar.js';
+import { behind, timed } from '../core/calendar.js';
 import { COURSES, courseById } from '../core/courses.js';
 import { addDays, dateText, dayKey } from '../core/dates.js';
 import { cardToSign, dayView, morning, roundSummary } from '../core/day.js';
@@ -18,7 +18,8 @@ import { WINDS } from './day-sheets.js';
 import { double, tap } from './haptics.js';
 import { Icon } from './icons.js';
 import { Btn, HandicapWheel, Rolling, Row, Section, Segmented, Sheet, Slip, Switch, Tile, useApp } from './kit.js';
-import { pickFile, saveCopy, saveFile } from './platform.js';
+import { pickFile, saveCopy } from './platform.js';
+import { RemindersSheet } from './reminders.js';
 import { clap, wakeSound } from './sound.js';
 
 // ---------- The morning after ----------
@@ -99,7 +100,7 @@ export function SettingsSheet({ onClose }) {
     try { next = validate(JSON.parse(text)); } catch { /* not JSON */ }
     if (next) open(RestoreSheet, { next }); else say('Dette er ikke en sikkerhetskopi fra Sving.');
   };
-  const calendar = calendarFile(state, today);
+  const filed = s.filed != null, reminds = filed || timed(state).length > 0;
   return html`
     <${Sheet} title="Innstillinger" size="tall" onClose=${onClose}>
       <div class="group">
@@ -117,8 +118,8 @@ export function SettingsSheet({ onClose }) {
         <div class="group"><label class="row"><span class="grow">Ny dag begynner</span>
           <span class="select"><select value=${s.dayStart} onChange=${(e) => put({ dayStart: +e.currentTarget.value })}>${[0, 1, 2, 3, 4, 5, 6].map((n) => html`<option value=${n}>${`kl. 0${n}`}</option>`)}</select><${Icon} name="caret-down" size=${14} /></span></label></div>
       <//>
-      <${Section} title="Påminnelser" foot=${calendar ? 'Vanene med fast klokkeslett legges i kalenderen med varsel. Endrer du dem senere, last ned filen på nytt.' : 'Gi en vane et fast klokkeslett, så kan du legge den i kalenderen med varsel.'}>
-        <div class="group"><${Row} lead=${html`<${Tile} icon="calendar-plus" color="rod" />`} title="Legg i kalenderen" disabled=${!calendar} onClick=${() => save(saveFile('sving.ics', calendar, 'text/calendar'))} /></div>
+      <${Section} title="Påminnelser" foot=${reminds ? 'Vaner med fast klokkeslett får varsel fra kalenderen på telefonen.' : 'Gi en vane et fast klokkeslett, så kan du legge den i kalenderen med varsel.'}>
+        <div class="group"><${Row} lead=${html`<${Tile} icon="calendar-plus" color="rod" />`} title=${filed ? 'Bytt ut i kalenderen' : 'Legg i kalenderen'} sub=${behind(state) ? 'Vanene er endret siden sist.' : null} chev disabled=${!reminds} onClick=${() => open(RemindersSheet)} /></div>
       <//>
       <${Section} title="Pause" foot=${shut ? `${dayView(state, today).complete ? 'Stengt fra i morgen. ' : ''}Handicapet står stille til du åpner.` : 'For ferie og sykdom. Handicapet står stille, og hullet venter.'}>
         <div class="group"><${Row} lead=${html`<${Tile} icon=${shut ? 'play' : 'pause'} color="oransje" />`} title=${shut ? 'Åpne banen' : 'Steng banen'} onClick=${() => { tap(); act((x, t) => (shut ? A.openCourse(x, today, t) : A.closeCourse(x, today, t))); }} /></div>

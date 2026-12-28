@@ -11,7 +11,7 @@ export function emptyState(start) {
     v: VERSION,
     gen: 0, // goes up when everything is started over or restored, so old copies elsewhere give way
     start,
-    settings: { golf: null, why: null, dayStart: 4, sound: true, haptics: true, look: 'auto', tips: {}, seen: null, t: 0 },
+    settings: { golf: null, why: null, dayStart: 4, sound: true, haptics: true, look: 'auto', filed: null, tips: {}, seen: null, t: 0 },
     habits: {},
     days: {},
     waters: {},

@@ -115,6 +115,7 @@ export function validate(raw) {
     settings: {
       golf: keep('golf', Number.isFinite), why: keep('why', (x) => typeof x === 'string'), dayStart: keep('dayStart', (x) => Number.isInteger(x) && x >= 0 && x < 12),
       sound: keep('sound', bool), haptics: keep('haptics', bool), look: keep('look', (x) => ['auto', 'light', 'dark'].includes(x)),
+      filed: keep('filed', (x) => typeof x === 'string'),
       tips: Object.fromEntries(Object.entries(isObj(s.tips) ? s.tips : {}).filter(([, k]) => date(k))), seen: date(s.seen), t: num(s.t),
     },
     habits: sift(raw.habits, cleanHabit),

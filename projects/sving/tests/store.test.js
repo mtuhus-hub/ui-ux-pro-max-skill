@@ -326,6 +326,23 @@ test('når det gamle hentes tilbake til en tom app, ligger det ingen kopi igjen 
   assert.equal(make({ local }).spare, null);
 });
 
+test('det som ligger i kalenderen på telefonen, ligger der selv om alt annet byttes ut', () => {
+  const with_ = (state, filed) => ({ ...state, settings: { ...state.settings, filed } }), s = make();
+  const filed = () => s.get().settings.filed;
+  s.set(with_(begun(2), 'a 06:45'));
+  s.replace(emptyState(START));
+  assert.equal(filed(), 'a 06:45', 'etter en ny start');
+  s.replace(begun(1));
+  assert.equal(filed(), 'a 06:45', 'etter en kopi som ikke visste om det');
+  s.replace(with_(begun(1), 'a 20:00'));
+  assert.equal(filed(), 'a 06:45', 'etter en kopi som trodde noe annet');
+  s.back();
+  assert.equal(filed(), 'a 06:45');
+  const fresh = make();
+  fresh.replace(with_(begun(1), 'a 20:00'));
+  assert.equal(fresh.get().settings.filed, 'a 20:00', 'en ny telefon har bare kopien å gå etter');
+});
+
 test('kopien ligger i en måned, og er så borte', () => {
   const local = disk(), s = make({ local });
   s.set(begun(3));

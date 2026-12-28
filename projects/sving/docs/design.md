@@ -56,6 +56,12 @@ Handicapet følger mønsteret fra det gamle EGA-systemet:
   på planen, også mens banen hvilte og når dagen fikk mulligan. Sju slåtte og ti glemte er
   41 %, ikke 70. Bare stengt bane holdes utenfor. Prognosen under «Neste merke» regner også
   med at dagene uten golf gjentar seg.
+- **Påminnelsene får en egen kalender.** Telefonen bytter ikke ut en gammel påminnelse med
+  en ny, og fjerner den heller ikke når vanen er borte. Derfor ber Sving om en kalender som
+  bare er dens, så alt kan slettes samlet. Hver fil har nye hendelser, for telefonen kan
+  hoppe over dem den har sett før. Appen husker hva den siste filen sa, og bagen sier fra
+  når det ikke stemmer lenger. Det huskes også når alt begynner på nytt, for kalenderen
+  begynner ikke på nytt av seg selv.
 - **Ferie og sykdom kan stenges i ettertid.** Er du tilbake etter flere enn tre tomme dager,
   spør rapporten. Færre enn det er mulliganene til for, så en dårlig helg ikke kan viskes
   ut med ett trykk.

@@ -63,7 +63,8 @@ export function createStore({ local, today, wait = 700, retry = 3000 }) {
   }
 
   // Takes the place of everything that is here, and wins over every copy that exists.
-  const swap = (next) => set({ ...next, gen: Math.max(Date.now(), state.gen + 1) });
+  // The reminders lie in the phone's calendar no matter what is replaced here, so what is known of them goes along.
+  const swap = (next) => set({ ...next, settings: { ...next.settings, filed: state.settings.filed ?? next.settings.filed }, gen: Math.max(Date.now(), state.gen + 1) });
 
   // ---------- The cloud ----------
 

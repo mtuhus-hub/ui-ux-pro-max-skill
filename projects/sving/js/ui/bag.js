@@ -2,6 +2,7 @@
 
 import { html, useState } from '../../vendor/preact.js';
 import * as A from '../core/actions.js';
+import { behind } from '../core/calendar.js';
 import { weekday, WEEKDAYS } from '../core/dates.js';
 import { byOrder } from '../core/schedule.js';
 import { MAX_IN_BAG } from '../core/state.js';
@@ -13,6 +14,7 @@ import { Icon } from './icons.js';
 import { IDEAS } from './ideas.js';
 import { Page, Row, Section, Tile, useApp } from './kit.js';
 import { OrderSheet } from './order.js';
+import { RemindersSheet } from './reminders.js';
 import { SettingsSheet } from './sheets.js';
 
 const LETTERS = ['M', 'T', 'O', 'T', 'F', 'L', 'S'];
@@ -24,6 +26,7 @@ export function Bag() {
   return html`
     <${Page} name="bag" title="Bag" sub=${`${bag.length} av ${MAX_IN_BAG} køller`} action=${html`<button class="round" aria-label=${alarm ? `Innstillinger. ${alarm}` : 'Innstillinger'} onClick=${() => open(SettingsSheet)}><${Icon} name="gear-six" size=${23} />${alarm && html`<i class="dot" />`}</button>`}>
       <${Week} bag=${bag} today=${today} />
+      ${behind(state) && html`<div class="group"><${Row} lead=${html`<${Tile} icon="calendar-plus" color="rod" />`} title="Kalenderen henger etter" sub="Vanene er endret siden sist." chev onClick=${() => open(RemindersSheet)} /></div>`}
       ${SLOTS.map((name, slot) => {
         const part = bag.filter((h) => h.slot === slot);
         return part.length > 0 && html`

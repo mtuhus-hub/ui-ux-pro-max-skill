@@ -130,6 +130,12 @@ test('det kan også signeres samme kveld når alt er slått', () => {
   assert.equal(cardToSign(play(withHabits(3), ...rows(17), 'ff-'), day(17)), null);
 });
 
+test('kortet som signeres samme kveld, viser handicapet med kveldens hull regnet inn', () => {
+  const s = play(withHabits(3), ...rows(18)), night = roundSummary(s, 0, day(17)), next = roundSummary(s, 0, day(18));
+  assert.deepEqual([night.from, night.to, night.live], [540, 360, true]);
+  assert.deepEqual([next.from, next.to, next.live], [540, 360, false], 'og det er det samme som står der i morgen');
+});
+
 test('et signert kort kommer ikke tilbake', () => {
   const s = A.signCard(play(withHabits(3), ...rows(18)), 0, [], day(17), 5);
   assert.equal(cardToSign(s, day(18)), null);

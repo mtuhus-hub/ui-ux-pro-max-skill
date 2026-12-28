@@ -2,7 +2,7 @@
 
 import { activeWater } from './actions.js';
 import { byOrder, plannedFor, slotOf } from './schedule.js';
-import { courseCard, dayResult, handicap, history, parFor, position } from './score.js';
+import { courseCard, dayResult, history, outlook, parFor, position } from './score.js';
 import { HOLES } from './state.js';
 
 export function dayView(state, key) {
@@ -62,13 +62,13 @@ export function cardToSign(state, today) {
 export function roundSummary(state, round, today) {
   const card = courseCard(state, round, today), played = card.filter((c) => c.key);
   const sum = (from, to) => { const part = card.slice(from, to).filter((c) => c.key); return part.length ? part.reduce((n, c) => n + c.score, 0) : null; };
-  const live = played.at(-1)?.live;
+  const live = !!played.at(-1)?.live; // the last hole is today's, and the handicap takes it in tomorrow morning
   return {
-    card, played: played.length,
+    card, played: played.length, live,
     score: sum(0, HOLES) ?? 0, front: sum(0, 9), back: sum(9, HOLES),
     best: played.reduce((a, b) => (!a || b.score < a.score ? b : a), null),
     first: played[0]?.key ?? null, last: played.at(-1)?.key ?? null,
     from: played[0]?.before ?? null,
-    to: played.length ? (live ? handicap(state, today) : played.at(-1).after) : null,
+    to: played.length ? (live ? outlook(state, today).asIs : played.at(-1).after) : null,
   };
 }

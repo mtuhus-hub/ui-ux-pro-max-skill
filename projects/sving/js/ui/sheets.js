@@ -57,7 +57,7 @@ export function SignSheet({ round, done, onClose }) {
   return html`
     <${Sheet} title="Signer kortet" size="tall" onClose=${() => { onClose(); done(); }}
       right=${(leave) => html`<${Btn} kind="main" small disabled=${!isSigned(ink)} onClick=${() => sign(leave)}>Lever<//>`}>
-      <section class="sign-top"><h2 class="t-1">${toPar(sum.score)}</h2><p class="dim balance">${`Atten hull på ${courseById(state.courses[round]).name}. Handicapet gikk fra ${fmtHcp(sum.from)} til ${fmtHcp(sum.to)}.`}</p></section>
+      <section class="sign-top"><h2 class="t-1">${toPar(sum.score)}</h2><p class="dim balance">${`Atten hull på ${courseById(state.courses[round]).name}. Handicapet gikk fra ${fmtHcp(sum.from)} til ${fmtHcp(sum.to)}${sum.live ? ' med dagens hull regnet inn' : ''}.`}</p></section>
       <${Scorecard} round=${round} />
       <${Section} foot="Når kortet er levert, står det. Vil du rette noe, gjør du det først.">
         <${SignaturePad} strokes=${ink} onChange=${setInk} />

@@ -194,6 +194,7 @@ export class Stage {
     if (lift || aside) c.setViewOffset(w, h, w * aside, h * lift, w, h); else c.clearViewOffset();
     c.updateProjectionMatrix();
     this.pixel.value = (2 * Math.tan((c.fov * RAD) / 2)) / h;
+    this.stale = true;
   }
 
   // ---------- Where things are ----------
@@ -338,6 +339,7 @@ export class Stage {
     this.breathe(1);
     this.cut(all ? this.overview() : this.address(Math.min(this.strokes.length, this.total)));
     for (const t of this.tracers) t.u.uAlpha.value = all ? BRIGHT : FAINT;
+    this.stale = true;
   }
 
   // From the flag, backwards over the hole, down to the ball.
@@ -453,8 +455,9 @@ export class Stage {
 
   frame(now) {
     requestAnimationFrame(this.frame);
-    if (!this.live || !this.world || !this.w) { this.last = now; return; }
-    const quiet = !this.job && !this.held && Math.abs(this.yaw) < 0.002;
+    // Under a sheet the hole rests, but not before what can be seen of it has been drawn once.
+    if (!(this.live || this.stale) || !this.world || !this.w) { this.last = now; return; }
+    const quiet = !this.job && !this.held && !this.stale && Math.abs(this.yaw) < 0.002;
     if (quiet && now - this.last < 31) return;
     const raw = (now - this.last) / 1000, dt = Math.min(raw, 0.05), s = this.shared;
     this.last = now;
@@ -491,6 +494,7 @@ export class Stage {
     f.scale.setScalar(clamp(away / 15, 1, 2));
     this.parts.props.floats.forEach((b, i) => { b.position.y = -1.15 + Math.sin(s.time.value * 0.9 + i) * 0.05; b.rotation.z = Math.sin(s.time.value * 0.7 + i) * 0.04; });
     this.renderer.render(this.scene, c);
+    this.stale = false;
 
     // A phone that struggles gets fewer pixels rather than fewer frames.
     if (this.job && raw > 0.027) { if (++this.slow > 40 && this.ratio > 1) { this.slow = 0; this.ratio = Math.max(1, this.ratio - 0.25); this.resize(this.w, this.h); } } else if (this.slow > 0) this.slow -= 0.5;

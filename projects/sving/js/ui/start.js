@@ -16,7 +16,7 @@ import { Icon } from './icons.js';
 import { IDEAS } from './ideas.js';
 import { Btn, HandicapWheel, Rolling, Row, Section, Segmented, Tile, useApp } from './kit.js';
 import { pickFile, useKept } from './platform.js';
-import { RestoreSheet } from './sheets.js';
+import { RestoreSheet, SpareSheet } from './sheets.js';
 import { validate } from '../core/sync.js';
 import { wakeSound } from './sound.js';
 
@@ -53,7 +53,8 @@ export function Start() {
   const steps = [
     () => html`
       <div class="start-words"><h1>Vaner, ett slag om gangen.</h1><p>Hver dag er et hull. Hver vane er et slag. Handicapet viser hvor god du er til å holde det du lover deg selv.</p></div>
-      <${Btn} kind="main" wide onClick=${next}>Slå ut<//><button class="link white" onClick=${restore}>${wrong ? 'Det var ikke en kopi fra Sving. Prøv en annen fil' : 'Jeg har en sikkerhetskopi'}</button>`,
+      <${Btn} kind="main" wide onClick=${next}>Slå ut<//><button class="link white" onClick=${restore}>${wrong ? 'Det var ikke en kopi fra Sving. Prøv en annen fil' : 'Jeg har en sikkerhetskopi'}</button>
+      ${store.spare && html`<button class="link white" onClick=${() => { tap(); open(SpareSheet); }}>Hent tilbake det jeg hadde</button>`}`,
 
     () => html`
       <div class="start-panel"><h1 class="t-1">Hva spiller du til?</h1><p class="dim pretty">Golfhandicapet ditt blir målet for det andre.</p>

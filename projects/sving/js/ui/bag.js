@@ -22,7 +22,7 @@ export function Bag() {
   const names = new Set(all.map((h) => h.name.toLowerCase()));
   const sort = bag.length > 1 && html`<button class="link" onClick=${() => { tap(); open(OrderSheet); }}>Endre rekkefølge</button>`;
   return html`
-    <${Page} name="bag" title="Bag" sub=${`${bag.length} av ${MAX_IN_BAG} køller`} action=${html`<button class="round" aria-label=${alarm ? 'Innstillinger. Widgeten er ikke koblet til' : 'Innstillinger'} onClick=${() => open(SettingsSheet)}><${Icon} name="gear-six" size=${23} />${alarm && html`<i class="dot" />`}</button>`}>
+    <${Page} name="bag" title="Bag" sub=${`${bag.length} av ${MAX_IN_BAG} køller`} action=${html`<button class="round" aria-label=${alarm ? `Innstillinger. ${alarm}` : 'Innstillinger'} onClick=${() => open(SettingsSheet)}><${Icon} name="gear-six" size=${23} />${alarm && html`<i class="dot" />`}</button>`}>
       <${Week} bag=${bag} today=${today} />
       ${SLOTS.map((name, slot) => {
         const part = bag.filter((h) => h.slot === slot);

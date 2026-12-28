@@ -115,6 +115,28 @@ export function linkText({ on, at, last, fault }) {
   return `Vanene, dagens plan og slagene fra den siste uka ligger i regnearket ditt hos Google.${when}${last ? '' : ' Widgeten har ikke skrevet noe ennå.'}`;
 }
 
+// What is in a copy of everything.
+export function copyText({ habits, days: all }) {
+  const n = Object.keys(habits).length, d = Object.values(all).filter((x) => Object.keys(x.done ?? {}).length).length;
+  return `${n} ${n === 1 ? 'vane' : 'vaner'} og ${d ? `${d} ${d === 1 ? 'dag' : 'dager'} med slag` : 'ingen slag'}`;
+}
+
+// Neither the device nor the account has what was done last.
+const GONE = 'Det du fører nå, er borte når du lukker.';
+export const lostText = ({ viewer, status }) =>
+  !viewer ? `Nettleseren lar ikke Sving lagre noe her. ${GONE}`
+    : status === 'syncing' ? 'Enheten tar ikke imot, og kontoen svarer ikke. La Sving stå åpen til du har nett.'
+      : `Enheten tar ikke imot, og Sving når ikke kontoen din. ${GONE}`;
+
+// Where it all is. held: this device took the last change. slow: the account has been waited for, and has not answered.
+export function savedText({ viewer, status, held, slow, lost }) {
+  if (lost) return `Ikke lagret. ${lostText({ viewer, status })}`;
+  if (!viewer) return 'Alt ligger på denne enheten. Ta en kopi av og til.';
+  if (status === 'synced') return held ? 'Lagret på kontoen din.' : 'Lagret på kontoen din, men ikke på denne enheten. Uten nett blir ingenting tatt vare på.';
+  if (status === 'local') return 'Bare på denne enheten. Sving prøver kontoen igjen neste gang du åpner.';
+  return slow && held ? 'Lagret på denne enheten. Kontoen får det når den svarer.' : 'Lagrer …';
+}
+
 // Far ahead a day means nothing, so the month will do.
 export function around(key, today) {
   const far = parse(key) - parse(today) > 300 * 864e5;

@@ -132,3 +132,32 @@ test('når arket ikke virker, står det hva som er galt og hva du kan gjøre', (
   for (const code of ['absent', 'capability_disabled', 'held_export', 'blocked_by_policy']) assert.equal(W.linkNeedsYou(view(code)), false, 'det er ingenting å gjøre med det her');
   assert.equal(W.linkNeedsYou({ on: true, fault: null }), false);
 });
+
+test('hvor det du fører er lagret, står som det er', () => {
+  const text = (over) => W.savedText({ viewer: true, status: 'synced', held: true, slow: false, lost: false, ...over });
+  assert.equal(text(), 'Lagret på kontoen din.');
+  assert.equal(text({ held: false }), 'Lagret på kontoen din, men ikke på denne enheten. Uten nett blir ingenting tatt vare på.');
+  assert.equal(text({ status: 'syncing' }), 'Lagrer …');
+  assert.equal(text({ status: 'syncing', slow: true }), 'Lagret på denne enheten. Kontoen får det når den svarer.');
+  assert.equal(text({ status: 'local' }), 'Bare på denne enheten. Sving prøver kontoen igjen neste gang du åpner.');
+  assert.equal(text({ viewer: false, status: 'local' }), 'Alt ligger på denne enheten. Ta en kopi av og til.');
+});
+
+test('når ingenting blir lagret, står det hvorfor og hva som skjer', () => {
+  const each = [{ viewer: true, status: 'syncing' }, { viewer: true, status: 'local' }, { viewer: false, status: 'local' }], texts = each.map(W.lostText);
+  assert.equal(new Set(texts).size, 3);
+  assert.match(texts[0], /La Sving stå åpen til du har nett\.$/);
+  for (const t of texts.slice(1)) assert.match(t, /borte når du lukker\.$/);
+  for (const [i, x] of each.entries()) assert.equal(W.savedText({ ...x, held: false, slow: true, lost: true }), `Ikke lagret. ${texts[i]}`);
+});
+
+test('en kopi beskrives med det som er i den', () => {
+  const s = withHabits(5);
+  assert.equal(W.copyText(s), '5 vaner og ingen slag');
+  s.days[START] = { done: { a: { v: 'f' } } };
+  assert.equal(W.copyText(s), '5 vaner og 1 dag med slag');
+  s.days['2027-01-05'] = { done: { a: { v: 'f' } } };
+  s.days['2027-01-06'] = { done: {} };
+  assert.equal(W.copyText(s), '5 vaner og 2 dager med slag');
+  assert.equal(W.copyText(withHabits(1)), '1 vane og ingen slag');
+});

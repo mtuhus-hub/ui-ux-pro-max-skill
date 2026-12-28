@@ -5,19 +5,20 @@ import { html, useEffect, useMemo, useRef, useState } from '../../vendor/preact.
 import * as A from '../core/actions.js';
 import { calendarFile } from '../core/calendar.js';
 import { COURSES, courseById } from '../core/courses.js';
+import { addDays, dateText, dayKey } from '../core/dates.js';
 import { cardToSign, dayView, morning, roundSummary } from '../core/day.js';
 import { fmtHcp, parFor, scoreName } from '../core/score.js';
 import { emptyState, HOLES } from '../core/state.js';
 import { bestStroke } from '../core/stats.js';
 import { validate } from '../core/sync.js';
-import { awayText, backText, bestText, linkText, toPar } from '../core/words.js';
+import { awayText, backText, bestText, cap, copyText, linkText, savedText, toPar } from '../core/words.js';
 import { isSigned, Scorecard, SignaturePad } from './card.js';
 import { Cover, statusOf } from './course.js';
 import { WINDS } from './day-sheets.js';
 import { double, tap } from './haptics.js';
 import { Icon } from './icons.js';
 import { Btn, HandicapWheel, Rolling, Row, Section, Segmented, Sheet, Slip, Switch, Tile, useApp } from './kit.js';
-import { pickFile, saveFile } from './platform.js';
+import { pickFile, saveCopy, saveFile } from './platform.js';
 import { clap, wakeSound } from './sound.js';
 
 // ---------- The morning after ----------
@@ -81,12 +82,11 @@ export function HandicapSheet({ onClose }) {
 }
 
 const LOOKS = [{ value: 'auto', label: 'Auto' }, { value: 'light', label: 'Lyst' }, { value: 'dark', label: 'Mørkt' }];
-const SYNC = { local: 'Bare på denne enheten', syncing: 'Lagrer …', synced: 'Lagret på kontoen din' };
 
 export function SettingsSheet({ onClose }) {
-  const { state, store, today, act, open, inViewer } = useApp(), s = state.settings, [said, say] = useState(null), shut = A.closedSince(state, today);
+  const { state, store, today, act, open, inViewer, slow, lost } = useApp(), s = state.settings, [said, say] = useState(null), shut = A.closedSince(state, today);
   const put = (patch) => act((x, t) => A.setSettings(x, patch, t));
-  const save = async (name, text, type) => { try { if (await saveFile(name, text, type)) say('Filen er lagret.'); } catch { say('Fikk ikke lagret filen her. Prøv i en nettleser.'); } };
+  const save = async (file) => { try { if (await file) say('Filen er lagret.'); } catch { say('Fikk ikke lagret filen her. Prøv i en nettleser.'); } };
   const load = async () => {
     const text = await pickFile('.json,application/json');
     if (text == null) return;
@@ -113,16 +113,17 @@ export function SettingsSheet({ onClose }) {
           <span class="select"><select value=${s.dayStart} onChange=${(e) => put({ dayStart: +e.currentTarget.value })}>${[0, 1, 2, 3, 4, 5, 6].map((n) => html`<option value=${n}>${`kl. 0${n}`}</option>`)}</select><${Icon} name="caret-down" size=${14} /></span></label></div>
       <//>
       <${Section} title="Påminnelser" foot=${calendar ? 'Vanene med fast klokkeslett legges i kalenderen med varsel. Endrer du dem senere, last ned filen på nytt.' : 'Gi en vane et fast klokkeslett, så kan du legge den i kalenderen med varsel.'}>
-        <div class="group"><${Row} lead=${html`<${Tile} icon="calendar-plus" color="rod" />`} title="Legg i kalenderen" disabled=${!calendar} onClick=${() => save('sving.ics', calendar, 'text/calendar')} /></div>
+        <div class="group"><${Row} lead=${html`<${Tile} icon="calendar-plus" color="rod" />`} title="Legg i kalenderen" disabled=${!calendar} onClick=${() => save(saveFile('sving.ics', calendar, 'text/calendar'))} /></div>
       <//>
       <${Section} title="Pause" foot=${shut ? `${dayView(state, today).complete ? 'Stengt fra i morgen. ' : ''}Handicapet står stille til du åpner.` : 'For ferie og sykdom. Handicapet står stille, og hullet venter.'}>
         <div class="group"><${Row} lead=${html`<${Tile} icon=${shut ? 'play' : 'pause'} color="oransje" />`} title=${shut ? 'Åpne banen' : 'Steng banen'} onClick=${() => { tap(); act((x, t) => (shut ? A.openCourse(x, today, t) : A.closeCourse(x, today, t))); }} /></div>
       <//>
       <${Shared} />
-      <${Section} title="Dataene dine" foot=${said ?? (inViewer ? SYNC[store.status] + '.' : 'Alt ligger på denne enheten. Ta en kopi av og til.')}>
+      <${Section} title="Dataene dine" foot=${said ?? savedText({ viewer: inViewer, status: store.status, held: store.held, slow, lost })}>
         <div class="group">
-          <${Row} title="Last ned sikkerhetskopi" onClick=${() => save(`sving-${today}.json`, JSON.stringify(state), 'application/json')}><${Icon} name="download-simple" size=${20} style=${{ opacity: 0.5 }} /><//>
+          <${Row} title="Last ned sikkerhetskopi" onClick=${() => save(saveCopy(state, today))}><${Icon} name="download-simple" size=${20} style=${{ opacity: 0.5 }} /><//>
           <${Row} title="Hent sikkerhetskopi" onClick=${load}><${Icon} name="export" size=${20} style=${{ opacity: 0.5 }} /><//>
+          ${store.spare && html`<${Row} title="Det som lå her før" sub=${`${cap(copyText(store.spare.state))}. Byttet ut ${dateText(dayKey(store.spare.at))}.`} chev onClick=${() => open(SpareSheet)} />`}
           <${Row} tone="bad" title="Begynn på nytt" onClick=${() => open(ResetSheet)} />
         </div>
       <//>
@@ -141,18 +142,30 @@ function Shared() {
     </div><//>`;
 }
 
-const Sure = ({ title, text, yes, tone, onYes, onClose }) => html`
+// more: a last line under the choice, given leave.
+const Sure = ({ title, text, yes, tone, more, onYes, onClose }) => html`
   <${Sheet} title=${title} size="low" onClose=${onClose}>${(leave) => html`
-    <p class="dim balance sure">${text}</p><div class="pair"><${Btn} wide onClick=${() => leave()}>Avbryt<//><${Btn} kind=${`main ${tone ?? ''}`} wide onClick=${() => { tap(); leave(onYes); }}>${yes}<//></div>`}<//>`;
+    <p class="dim balance sure">${text}</p><div class="pair"><${Btn} wide onClick=${() => leave()}>Avbryt<//><${Btn} kind=${`main ${tone ?? ''}`} wide onClick=${() => { tap(); leave(onYes); }}>${yes}<//></div>${more?.(leave)}`}<//>`;
+
+// Whether what is here now can be fetched back once it is replaced.
+const regret = (store) => (store.spares ? 'Angrer du, kan det gamle hentes tilbake i en måned.' : 'Det gamle kan ikke hentes tilbake, for ingenting blir lagret her. Last ned en kopi først.');
 
 export function RestoreSheet({ next, onClose }) {
-  const { store, closeAll } = useApp(), n = Object.keys(next.habits).length, d = Object.values(next.days).filter((x) => Object.keys(x.done).length).length;
-  return html`<${Sure} title="Hent sikkerhetskopi" yes="Hent inn" text=${`Kopien har ${n} ${n === 1 ? 'vane' : 'vaner'} og ${d} ${d === 1 ? 'dag' : 'dager'} med slag. Den tar plassen til det som ligger her nå.`} onClose=${onClose} onYes=${() => { closeAll(); store.replace(next); }} />`;
+  const { store, closeAll } = useApp();
+  return html`<${Sure} title="Hent sikkerhetskopi" yes="Hent inn" text=${`Kopien har ${copyText(next)}.${store.known ? ` Den tar plassen til det som ligger her nå. ${regret(store)}` : ''}`} onClose=${onClose} onYes=${() => { closeAll(); store.replace(next); }} />`;
 }
 
 export function ResetSheet({ onClose }) {
   const { store, today, closeAll } = useApp();
-  return html`<${Sure} title="Begynn på nytt" yes="Slett alt" tone="bad" text="Vaner, kort og handicap slettes på alle enhetene dine. Ta en sikkerhetskopi først hvis du er i tvil." onClose=${onClose} onYes=${() => { closeAll(); store.replace(emptyState(today)); }} />`;
+  return html`<${Sure} title="Begynn på nytt" yes="Slett alt" tone="bad" text=${`Vaner, kort og handicap slettes på alle enhetene dine. ${regret(store)}`} onClose=${onClose} onYes=${() => { closeAll(); store.replace(emptyState(today)); }} />`;
+}
+
+// What was here before the last copy was fetched, or before everything was started over. It trades places with what is here now.
+export function SpareSheet({ onClose }) {
+  const { store, closeAll } = useApp(), [{ at, state: old }] = useState(store.spare), day = dayKey(at);
+  return html`<${Sure} title="Det som lå her før" yes="Hent tilbake" onClose=${onClose} onYes=${() => { closeAll(); store.back(); }}
+    text=${`${cap(copyText(old))}, slik det var ${dateText(day)}. ${store.known ? 'Det bytter plass med det som ligger her nå.' : `Det ligger her til ${dateText(addDays(day, 30))}.`}`}
+    more=${(leave) => html`<button class="link stop" onClick=${() => { tap(); leave(store.forget); }}>Slett det nå</button>`} />`;
 }
 
 // ---------- The rules ----------

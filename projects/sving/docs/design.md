@@ -111,6 +111,16 @@ brukerens private område og flettes per dag og vane, så to enheter kan brukes 
 hverandre. Morgenrapporten venter på skyen i inntil tre sekunder, så en telefon som
 har ligget ubrukt, ikke viser et gammelt handicap.
 
+**Det skal aldri være tvil om et slag er lagret.** Appen prøver enheten idet den åpnes. Tar
+verken den eller kontoen imot, står det øverst på dagens side, der slagene føres, med en
+knapp som laster ned en kopi. Kontoen får seks sekunder på seg først. Har én av dem det
+siste, står det bare i innstillingene hvor det ligger.
+
+**Det som blir byttet ut, kan hentes tilbake i en måned.** Før en sikkerhetskopi hentes inn,
+eller alt slettes, legges det som var her, til side på enheten og på kontoen. Der er det ett
+dokument, så det finnes aldri en halv kopi. Et dokument på kontoen rommer omtrent et år med
+åtte vaner. Er det mer, ligger kopien bare på enheten.
+
 Det som er halvskrevet, skal ikke bli borte. Et notat lagres mens det skrives. Kommer det
 en ny versjon mens siden er åpen, leverer den gamle siden fra seg skjemaene som er i
 gang, og den nye tar dem opp igjen.

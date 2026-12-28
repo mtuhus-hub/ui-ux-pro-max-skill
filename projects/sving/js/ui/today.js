@@ -8,7 +8,7 @@ import { holeOf } from '../core/hole.js';
 import { fmtHcp, handicap, outlook, scoreName } from '../core/score.js';
 import { bestStroke } from '../core/stats.js';
 import { strokeCall } from '../core/swing.js';
-import { bestText, cap, cueText, fromWidget, left as strokesLeft, moveText, mulligans, verdict } from '../core/words.js';
+import { bestText, cap, cueText, fromWidget, left as strokesLeft, lostText, moveText, mulligans, verdict } from '../core/words.js';
 import { THEMES } from '../scene/themes.js';
 import { SwingBall } from './ball.js';
 import { tile, trace, WATER } from './colors.js';
@@ -18,6 +18,7 @@ import { tap } from './haptics.js';
 import { Icon } from './icons.js';
 import { Btn, Feel, HoleMap, Menu, Note, Row, Section, Slip, Tile, useApp } from './kit.js';
 import { OrderSheet } from './order.js';
+import { saveCopy } from './platform.js';
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -106,6 +107,7 @@ export function Today() {
     <div class="page today" ref=${page}>
       <${Hero} view=${view} hole=${hole} finished=${finished} hcp=${handicap(state, today)} call=${call} onUndo=${undo} />
       <div class="panel body">
+        <${Lost} />
         ${off ? html`<${Off} mull=${view.result.status === 'mulligan'} />`
           : !view.planned.length ? html`${up === 'water' && card}<${Free} />`
             : finished ? html`${up === 'water' && card}<${Finished} view=${view} />`
@@ -213,6 +215,19 @@ function Water({ view, nth, onPick }) {
         ${w.done ? html`<${Tick} color=${WATER.tile} />` : html`<span class="ghost" style=${{ '--c': WATER.tile }} />`}<//>
       ${w.done && html`<${Row} title=${next ? `I morgen: ${next.text}` : 'Legg inn et for i morgen'} tone=${next ? '' : 'act'} chev=${!!next} onClick=${() => open(WaterSheet, next ? { id: next.id } : {})} />`}
     </div>`;
+}
+
+// Nothing takes what is done. It is said where the strokes are made, while there is still something to do about it.
+function Lost() {
+  const { state, store, today, lost, inViewer } = useApp(), [said, say] = useState(null);
+  if (!lost) return null;
+  const copy = async () => { tap(); try { if (await saveCopy(state, today)) say('Kopien er lagret. Den hentes inn igjen under Innstillinger.'); } catch { say('Fikk ikke lagret filen her heller. Prøv i en nettleser.'); } };
+  return html`
+    <section class="group intro" role="alert">
+      <${Tile} icon="warning" color="rod" />
+      <div><h3>Slagene blir ikke lagret</h3><p class="t-sub dim pretty">${said ?? lostText({ viewer: inViewer, status: store.status })}</p>
+        <div class="intro-do"><${Btn} small kind="main" onClick=${copy}>Last ned en kopi<//></div></div>
+    </section>`;
 }
 
 function WindChip({ wind }) {

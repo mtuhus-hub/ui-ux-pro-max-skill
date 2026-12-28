@@ -32,22 +32,33 @@ const TABS = [
 const FORMS = { habit: HabitEditor, water: WaterSheet };
 // How long the first page of a new day waits for strokes from the widget.
 const PATIENCE = 4000;
+// How long the account gets to take what was done before it is called slow.
+const MOMENT = 6000;
 let count = 0;
 
 // asking: the cloud has not answered yet, so there may be newer days than the ones on this device.
 export function Root({ store, link, asking }) {
-  const [state, setState] = useState(store.get), [, sync] = useState(store.status), now = useNow();
+  const [state, setState] = useState(store.get), [, saved] = useState(''), now = useNow();
   const today = dayKey(now, state.settings.dayStart), hour = now.getHours() + now.getMinutes() / 60;
   const [tab, setTab] = useKept('tab', 'today'), [sheets, setSheets] = useState([]), [scene, setScene] = useState(null);
-  const [alarm, setAlarm] = useState(false); // the link to the widget has stopped, and only the player can mend it
+  const [unlinked, setUnlinked] = useState(false); // the link to the widget has stopped, and only the player can mend it
   const canvas = useRef(null), show = useRef(null), fly = useRef(false), pocket = useRef([]), begun = Object.keys(state.habits).length > 0;
 
-  useEffect(() => store.subscribe((s) => { setState(s); sync(store.status); }), []);
+  useEffect(() => store.subscribe((s) => { setState(s); saved([store.status, store.loose, store.spare?.at].join()); }), []);
   useEffect(() => {
     let on = true;
     import('./scene.js').then(({ Scene }) => { if (on) setScene((show.current = new Scene(canvas.current))); });
     return () => { on = false; };
   }, []);
+
+  // lost: neither this device nor the account has what was done last.
+  const [slow, setSlow] = useState(false), sending = store.status === 'syncing', lost = !asking && store.loose && (slow || store.status === 'local');
+  useEffect(() => {
+    if (!sending) { setSlow(false); return; }
+    const t = setTimeout(setSlow, MOMENT, true);
+    return () => clearTimeout(t);
+  }, [sending]);
+  const alarm = lost ? 'Det du fører, blir ikke lagret' : unlinked ? 'Widgeten er ikke koblet til' : null;
 
   const { sound, haptics, look } = state.settings;
   setHaptics(haptics);
@@ -84,7 +95,7 @@ export function Root({ store, link, asking }) {
     setTab('today');
     store.set(next);
   };
-  useEffect(() => link.subscribe((view) => { pocket.current.push(...link.take()); setAlarm(linkNeedsYou(view)); }), []);
+  useEffect(() => link.subscribe((view) => { pocket.current.push(...link.take()); setUnlinked(linkNeedsYou(view)); }), []);
 
   useEffect(() => {
     if (!begun || asking) return;
@@ -129,7 +140,7 @@ export function Root({ store, link, asking }) {
   }, [scene, tab, sheets.length > 0, begun]);
 
   const app = {
-    state, store, link, alarm, today, hour, scene, tab, open, act, go, inViewer, quiet: !sheets.length,
+    state, store, link, alarm, slow, lost, today, hour, scene, tab, open, act, go, inViewer, quiet: !sheets.length,
     closeAll: () => setSheets([]),
     arrive: () => { const f = fly.current; fly.current = false; return f; },
     delivered: () => pocket.current.splice(0),

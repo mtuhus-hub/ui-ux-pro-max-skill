@@ -70,6 +70,8 @@ export async function saveFile(name, text, type) {
   return true;
 }
 
+export const saveCopy = (state, today) => saveFile(`sving-${today}.json`, JSON.stringify(state), 'application/json');
+
 // Kept on the page while the picker is open, or an iPhone may forget who asked.
 export const pickFile = (accept) => new Promise((done) => {
   const input = Object.assign(document.createElement('input'), { type: 'file', accept, hidden: true });
@@ -82,10 +84,11 @@ export const pickFile = (accept) => new Promise((done) => {
 
 // ---------- The device ----------
 
-// This device. Storage can be shut in some frames, and then the app simply goes without.
+// This device. Storage can be shut in some frames, and then the account has to do.
+const spot = (name) => (name ? `sving-${name}` : 'sving');
 export const disk = {
-  read: () => localStorage.getItem('sving'),
-  write: (text) => localStorage.setItem('sving', text),
+  read: (name) => localStorage.getItem(spot(name)),
+  write: (text, name) => localStorage.setItem(spot(name), text),
 };
 
 export function setLook(look) {

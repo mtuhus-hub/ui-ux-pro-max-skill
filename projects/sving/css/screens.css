@@ -177,6 +177,7 @@
 .sign-top { text-align: center; display: grid; gap: 4px; padding: 0 12px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sure { text-align: center; padding: 0 12px; }
+.pair + .link { justify-self: center; padding: 0 18px; margin: -16px 0 -10px; }
 .btn.bad { background: var(--red); color: light-dark(#fff, #2b0000); }
 
 .covers { display: grid; gap: 14px; }

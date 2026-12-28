@@ -2,14 +2,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../js/core/store.js';
 import { strike, setNote } from '../js/core/actions.js';
+import { addDays } from '../js/core/dates.js';
+import { emptyState } from '../js/core/state.js';
 import { toDocs } from '../js/core/sync.js';
 import { START, withHabits } from './helpers.js';
 
 const settle = (ms = 30) => new Promise((done) => setTimeout(done, ms));
 
+// En enhet med navngitte filer. shut: den tar ikke imot noe.
 function disk(text = null) {
-  return { text, read() { return this.text; }, write(s) { this.text = s; } };
+  return {
+    files: { sving: text }, shut: false,
+    read(name = 'sving') { return this.files[name] ?? null; },
+    write(s, name = 'sving') { if (this.shut) throw new Error('fullt'); this.files[name] = s; },
+  };
 }
+const locked = () => Object.assign(disk(), { shut: true });
 
 // En samling som oppfører seg som lagringstjenesten: hele dokumenter, ett skriv om gangen, varsler ved endring.
 function cloud(docs = {}, { slow = 1, fail = [] } = {}) {
@@ -191,6 +199,241 @@ test('en gammel utgave av appen skriver ikke over det en nyere har lagret', asyn
   await settle();
   assert.deepEqual(c.writes, []);
   assert.equal(c.docs.main.v, 99);
+});
+
+// ---------- Når noe ikke er lagret ----------
+
+test('vet når det du førte ikke er lagret noe sted', () => {
+  const s = make({ local: locked() });
+  assert.equal(s.loose, false, 'ingenting å miste ennå');
+  s.set(withHabits(2));
+  assert.equal(s.loose, true);
+});
+
+test('vet allerede når appen åpnes at enheten er full, og ikke først etter et slag', () => {
+  const full = (text) => make({ local: Object.assign(disk(text), { shut: true }) });
+  assert.ok(full(JSON.stringify(withHabits(2))).loose);
+  assert.equal(full(null).loose, false, 'den som ikke har begynt, har ikke noe å miste');
+});
+
+test('så lenge enheten tar imot, er det trygt', () => {
+  const s = make();
+  s.set(withHabits(2));
+  assert.equal(s.loose, false);
+});
+
+test('er trygt igjen når enheten tar imot på nytt', () => {
+  const local = locked(), s = make({ local });
+  s.set(withHabits(2));
+  local.shut = false;
+  s.update((x) => strike(x, START, 'a', { v: 'f', q: 1 }, 10));
+  assert.equal(s.loose, false);
+  assert.deepEqual(make({ local }).get(), s.get());
+});
+
+test('prøver enheten en gang til når appen legges bort', () => {
+  const local = locked(), s = make({ local });
+  s.set(withHabits(2));
+  local.shut = false;
+  s.flush();
+  assert.equal(s.loose, false);
+  assert.ok(make({ local }).known);
+});
+
+test('uten plass på enheten er slaget trygt først når skyen har det', async () => {
+  const s = make({ local: locked() }), c = cloud(toDocs(withHabits(2)));
+  s.connect(c);
+  c.emit(false);
+  assert.equal(s.loose, false, 'skyen har alt');
+  s.update((x) => strike(x, START, 'a', { v: 'f', q: 1 }, 10));
+  assert.equal(s.loose, true, 'ikke sendt ennå');
+  await settle();
+  assert.equal(s.loose, false);
+});
+
+test('uten plass på enheten og uten svar fra skyen er slaget i fare til nettet er tilbake', async () => {
+  const s = make({ local: locked(), retry: 20 }), c = cloud(toDocs(withHabits(2)), { fail: ['unavailable', 'unavailable'] }), heard = [];
+  s.connect(c);
+  c.emit(false);
+  s.update((x) => strike(x, START, 'a', { v: 'f', q: 1 }, 10));
+  s.subscribe(() => heard.push(s.loose));
+  await settle(15);
+  assert.equal(s.loose, true);
+  await settle(150);
+  assert.equal(s.loose, false);
+  assert.equal(heard.at(-1), false, 'og de som lytter, får vite det');
+});
+
+test('uten plass på enheten og med tilgangen borte er slaget i fare', async () => {
+  const s = make({ local: locked() }), c = cloud(toDocs(withHabits(2)), { fail: ['revoked'] });
+  s.connect(c);
+  c.emit(false);
+  s.update((x) => strike(x, START, 'a', { v: 'f', q: 1 }, 10));
+  await settle();
+  assert.equal(s.status, 'local');
+  assert.equal(s.loose, true);
+});
+
+// ---------- Det som lå her før ----------
+
+const DAY = 864e5;
+const begun = (n) => strike(withHabits(n), START, 'a', { v: 'f', q: 1 }, 5);
+const bag = (state) => Object.keys(state.habits).join('');
+
+test('det som lå her før en gjenoppretting, kan hentes tilbake', () => {
+  const s = make({ local: disk() });
+  s.set(begun(3));
+  assert.equal(s.spare, null);
+  const before = s.get(), t = Date.now();
+  s.replace(withHabits(1));
+  assert.deepEqual(s.spare.state, before);
+  assert.ok(s.spare.at >= t && s.spare.at <= Date.now());
+  s.back();
+  assert.equal(bag(s.get()), 'abc');
+  assert.equal(s.get().days[START].done.a.v, 'f');
+  assert.equal(bag(s.spare.state), 'a', 'og veien tilbake igjen er like åpen');
+});
+
+test('kopien av det gamle ligger der også neste gang appen åpnes', () => {
+  const local = disk(), s = make({ local });
+  s.set(begun(3));
+  s.replace(withHabits(1));
+  const next = make({ local });
+  assert.equal(bag(next.get()), 'a');
+  assert.equal(bag(next.spare.state), 'abc');
+  assert.equal(next.spare.at, s.spare.at);
+});
+
+test('en tom start etterlater ingen kopi, og tar ikke plassen til den som ligger der', () => {
+  const s = make();
+  s.replace(withHabits(2));
+  assert.equal(s.spare, null);
+  s.replace(emptyState(START));
+  assert.equal(bag(s.spare.state), 'ab');
+  s.replace(emptyState(START));
+  assert.equal(bag(s.spare.state), 'ab');
+});
+
+test('når det gamle hentes tilbake til en tom app, ligger det ingen kopi igjen av det samme', () => {
+  const local = disk(), s = make({ local });
+  s.set(begun(3));
+  s.replace(emptyState(START));
+  s.back();
+  assert.equal(bag(s.get()), 'abc');
+  assert.equal(s.spare, null);
+  s.back();
+  assert.equal(bag(s.get()), 'abc', 'og uten en kopi skjer det ingenting');
+  assert.equal(make({ local }).spare, null);
+});
+
+test('kopien ligger i en måned, og er så borte', () => {
+  const local = disk(), s = make({ local });
+  s.set(begun(3));
+  s.replace(withHabits(1));
+  const file = JSON.parse(local.files.before), age = (days) => { local.files.before = JSON.stringify({ ...file, at: Date.now() - days * DAY }); return make({ local }); };
+  assert.equal(bag(age(29).spare.state), 'abc');
+  assert.equal(age(31).spare, null);
+  assert.doesNotMatch(local.files.before, /habits/, 'også fra enheten');
+});
+
+test('kopien kan slettes med det samme', () => {
+  const local = disk(), s = make({ local });
+  s.set(begun(3));
+  s.replace(withHabits(1));
+  s.forget();
+  assert.equal(s.spare, null);
+  assert.equal(make({ local }).spare, null);
+  assert.doesNotMatch(local.files.before, /habits/);
+});
+
+test('en ødelagt kopi er ingen kopi', () => {
+  for (const text of ['', '{', '7', 'null', '{"at":"i går"}', '{"at":1e13,"state":{"v":1}}']) {
+    const local = disk();
+    local.files.before = text;
+    assert.equal(make({ local }).spare, null, text);
+  }
+});
+
+test('kopien ligger i skyen før det nye tar plassen, og følger med til den andre enheten', async () => {
+  const c = cloud(toDocs(begun(3))), a = make({ local: locked() }), b = make({ local: locked() });
+  a.connect(c); b.connect(c);
+  c.emit(false);
+  a.replace(withHabits(1));
+  await settle(120);
+  assert.equal(c.writes[0], 'before');
+  assert.equal(bag(b.get()), 'a');
+  assert.equal(bag(b.spare.state), 'abc');
+  assert.equal(b.spare.at, a.spare.at);
+  b.back();
+  await settle(120);
+  assert.deepEqual([bag(a.get()), bag(a.spare.state)], ['abc', 'a']);
+  assert.equal(a.get().days[START].done.a.v, 'f');
+  const n = c.writes.length;
+  await settle(60);
+  assert.equal(c.writes.length, n, 'og så er det stille');
+});
+
+test('en ødelagt kopi i skyen er ingen kopi, og den som bare ser på, rører den ikke', async () => {
+  for (const before of [{}, { at: 'i går' }, { at: 5, state: 7 }, { at: 5, state: { v: 1 } }]) {
+    const c = cloud({ ...toDocs(withHabits(1)), before }), s = make();
+    s.connect(c);
+    c.emit(false);
+    await settle();
+    assert.equal(s.spare, null);
+    assert.deepEqual(c.writes, []);
+    assert.equal(bag(s.get()), 'a');
+  }
+});
+
+test('en kopi som er for stor for skyen, blir på enheten', async () => {
+  const c = cloud(toDocs(withHabits(1))), local = disk(), a = make({ local }), b = make();
+  a.connect(c); b.connect(c);
+  c.emit(false);
+  const big = withHabits(5);
+  for (let i = 0; i < 1200; i++) big.days[addDays(START, i)] = { plan: ['a'], done: {}, note: 'ord '.repeat(55), t: 1 };
+  a.replace(big);
+  await settle(400);
+  assert.ok(a.spares);
+  a.replace(withHabits(2));
+  await settle(400);
+  assert.equal(a.status, 'synced', 'og resten går som før');
+  assert.equal(bag(a.spare.state), 'abcde');
+  assert.equal(bag(b.get()), 'ab');
+  assert.equal(b.spare, null);
+});
+
+test('vet på forhånd om det gamle kan tas vare på', async () => {
+  assert.ok(make().spares);
+  const s = make({ local: locked() }), c = cloud(toDocs(withHabits(1)));
+  s.set(withHabits(1));
+  assert.equal(s.spares, false);
+  s.connect(c);
+  c.emit(false);
+  assert.ok(s.spares, 'skyen tar den');
+});
+
+test('en kopi som er slettet, blir borte i skyen også, og kommer ikke igjen', async () => {
+  const c = cloud(toDocs(begun(3))), a = make(), b = make();
+  a.connect(c); b.connect(c);
+  c.emit(false);
+  a.replace(withHabits(1));
+  await settle(120);
+  b.forget();
+  await settle(120);
+  assert.equal(a.spare, null);
+  assert.equal(c.docs.before.state, null);
+  assert.equal(bag(a.get()), 'a', 'det du har nå, står');
+});
+
+test('en kopi som har ligget en måned, ryddes ut av skyen av den første som ser den', async () => {
+  const c = cloud({ ...toDocs(withHabits(1)), before: { at: Date.now() - 40 * DAY, state: begun(3) } }), s = make();
+  s.connect(c);
+  c.emit(false);
+  await settle(60);
+  assert.equal(s.spare, null);
+  assert.equal(c.docs.before.state, null);
+  assert.deepEqual(c.writes, ['before']);
+  assert.equal(bag(s.get()), 'a');
 });
 
 // ---------- Arket som deles med widgeten ----------

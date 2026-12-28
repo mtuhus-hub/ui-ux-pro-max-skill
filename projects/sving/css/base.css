@@ -63,7 +63,7 @@ dialog:focus-visible { outline: none; }
 .t-sub { font-size: 15px; line-height: 20px; text-wrap: pretty; }
 .t-foot { font-size: 13px; line-height: 18px; }
 .dim { color: var(--text-2); }
-.stop { color: var(--red); }
+.stop, .link.stop { color: var(--red); }
 .num { font-family: var(--round); font-variant-numeric: tabular-nums; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .balance { text-wrap: balance; }

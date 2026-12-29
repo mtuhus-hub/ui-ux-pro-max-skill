@@ -36,9 +36,9 @@ export function Form() {
       ${tips.length > 0 && html`<${Section} title="Fra caddien"><div class="tips">${tips.map((t) => html`<${Tip} key=${t.id} tip=${t} />`)}</div><//>`}
       ${habits.length > 0 && html`
         <${Section} title="Slagene" foot=${played ? 'De siste fjorten gangene på planen, og hvor ofte du slo dem de siste tretti dagene. Bare dager banen var stengt, holdes utenfor.' : null}>
-          <div class="group">${habits.map((h) => html`
+          <div class="group">${habits.map((h) => { const last = lately(state, h.id, today); return html`
             <${Row} lead=${html`<${Tile} icon=${h.icon} color=${h.color} />`} title=${h.name} value=${html`<span class="num">${percent(habitStats(state, h.id, today, 30).rate)}</span>`} onClick=${() => open(HabitSheet, { id: h.id })}
-              sub=${html`<${Dots} list=${lately(state, h.id, today)} color=${h.color} />`} />`)}</div>
+              sub=${last.length > 0 && html`<${Dots} list=${last} color=${h.color} />`} />`; })}</div>
         <//>`}
       ${played > 0 && html`<${Section} title="Resultater" foot=${holesText(played)}><${Spread} counts=${spread} /><//>`}
       ${(water.carried > 0 || pure.measured > 0) && html`

@@ -29,6 +29,8 @@ const INTROS = [
   { id: 'wind', hole: 4, icon: 'wind', title: 'Nytt i dag: vind', text: 'Meld fra når dagen blåser. I kuling får du den lille versjonen først.', action: 'Meld vind' },
 ];
 
+const isOff = (view) => ['closed', 'mulligan'].includes(view.result.status);
+
 export function Today() {
   const app = useApp(), { state, today, hour, scene, store, act } = app;
   const view = useMemo(() => dayView(state, today), [state, today]), hole = holeOf(view);
@@ -36,7 +38,7 @@ export function Today() {
   latest.current = view;
   const [picked, pick] = useState(null), [small, setSmall] = useState(null), [call, setCall] = useState(null), [busy, setBusy] = useState(false), [held, hold] = useState(null);
 
-  const nth = view.index + 1, locked = A.isLocked(state, today), off = ['closed', 'mulligan'].includes(view.result.status), finished = view.complete && !off && !busy;
+  const nth = view.index + 1, locked = A.isLocked(state, today), off = isOff(view), finished = view.complete && !off && !busy;
   const isLeft = (id) => (id === 'water' ? view.water && !view.water.done && !locked : view.planned.includes(id) && !view.strokes.some((s) => s.id === id));
   const up = held ?? (picked && isLeft(picked) ? picked : nextUp(state, today, hour));
   const choose = (id) => { tap(); pick(id); setSmall(null); page.current.scrollTo({ top: 0, behavior: 'smooth' }); };
@@ -50,8 +52,9 @@ export function Today() {
   }, [view, scene, app.quiet, busy]);
 
   // Strokes from the widget are on the card already. The hole shows the day without them, and then they are hit one by one.
+  // The day comes from the store, since what was drawn last may be from right before they came in.
   const catchUp = async (card, fly) => {
-    const mine = (replay.current = ++turn.current), still = () => mine === turn.current;
+    const mine = (replay.current = ++turn.current), still = () => mine === turn.current, view = dayView(store.get(), today);
     const ids = card.filter((x) => x.key === today && view.strokes.some((s) => s.id === x.id)).map((x) => x.id);
     const upTo = (i) => ({ ...view, strokes: view.strokes.filter((s) => !ids.slice(i).includes(s.id)) });
     setCall({ text: fromWidget(card.length) });
@@ -63,8 +66,9 @@ export function Today() {
     }
     if (!still()) return;
     replay.current = null;
-    scene.show(latest.current);
-    if (ids.length && finished) scene.reveal(view.result.score);
+    const now = latest.current;
+    scene.show(now);
+    if (ids.length && now.complete && !isOff(now)) scene.reveal(now.result.score);
     await pause(ids.length ? 1600 : 3200);
     if (still()) setCall(null);
   };

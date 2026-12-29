@@ -123,11 +123,11 @@ button.row:active, a.row:active { background: var(--fill-2); }
 /* What scrolls in under the tab bar fades out before it gets there. */
 .fade { position: absolute; z-index: 9; inset: auto 0 0; height: calc(var(--tabs) + var(--foot) + var(--lift) + 22px); background: linear-gradient(transparent, color-mix(in srgb, var(--page) 88%, transparent) 62%); pointer-events: none; }
 
-/* The tab bar */
+/* The tab bar. The field behind the chosen tab has the same air all the way round, and never leaves the bar on its way. */
 .tabs { position: absolute; z-index: 10; left: 50%; bottom: calc(var(--foot) + var(--lift)); translate: -50% 0; width: min(100% - 40px, 400px); height: var(--tabs); padding: 4px; border-radius: 32px; display: flex; transition: transform .45s var(--glide), opacity .3s; }
 .tabs button { position: relative; flex: 1; display: grid; place-items: center; align-content: center; gap: 2px; border-radius: 28px; font-size: 13px; line-height: 15px; font-weight: 500; color: light-dark(rgb(40 40 46 / .8), rgb(240 240 246 / .76)); }
 .tabs button[aria-selected="true"] { color: var(--accent); font-weight: 600; }
-.tabs .pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 28px; background: light-dark(rgb(120 120 128 / .16), rgb(255 255 255 / .12)); transition: transform .4s var(--spring); }
+.tabs .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 28px; background: light-dark(rgb(120 120 128 / .16), rgb(255 255 255 / .12)); transition: transform .4s var(--glide); }
 .tabs .dot { top: 7px; right: calc(50% - 19px); }
 .away .tabs { transform: translateY(140px); opacity: 0; pointer-events: none; }
 

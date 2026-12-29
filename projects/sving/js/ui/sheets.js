@@ -35,7 +35,7 @@ export function MorningSheet({ seen, onward, onClose }) {
   const plan = state.days[today]?.plan?.length > 0, back = away > 1 && backText(state.settings.why);
   return html`
     <${Sheet} title=${away ? 'Velkommen ut igjen' : 'God morgen'} onClose=${() => { onClose(); onward(); }}>${(leave) => html`
-      ${back && html`<h2 class="t-1 balance back">${back}</h2>`}
+      ${back && html`<h2 class="t-1 balance welcome">${back}</h2>`}
       ${played && !back && html`
         <section class="morning-top"><${Slip} hole=${hole} score=${played.score} par=${parFor(played.planned)} />
           <h2 class="t-1">${scoreName(played.score)} på hull ${hole}</h2>${best && html`<p class="dim balance">${best.name === 'Over vannet' ? best.why : `${best.name}. ${best.why}`}</p>`}</section>`}

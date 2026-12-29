@@ -155,7 +155,7 @@ export function Root({ store, link, asking }) {
         ${begun ? html`<${Now} key=${tab} />` : asking ? html`<${Waiting} />` : html`<${Start} />`}
         ${begun && html`<div class="fade" />
           <nav class="tabs glass" role="tablist" aria-label="Sider">
-            <span class="pill" style=${{ transform: `translateX(${TABS.findIndex((t) => t.id === tab) * 100}%)` }} />
+            <span class="thumb" style=${{ transform: `translateX(${TABS.findIndex((t) => t.id === tab) * 100}%)` }} />
             ${TABS.map((t) => html`<button role="tab" aria-selected=${t.id === tab} onClick=${() => { wakeSound(); tap(); go(t.id); }}><${Icon} name=${t.icon} size=${25} />${alarm && t.id === 'bag' && html`<i class="dot" />`}${t.label}</button>`)}
           </nav>`}
         ${sheets.map(({ key, View, props }) => html`<${View} key=${key} ...${props} onClose=${() => shut(key)} />`)}

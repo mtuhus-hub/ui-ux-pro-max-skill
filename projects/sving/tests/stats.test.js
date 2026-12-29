@@ -24,6 +24,13 @@ test('glemte dager teller som bom, også når handicapet har sluttet å telle de
   assert.deepEqual(lately(s, 'a', D(17)).map((r) => r.v).join(''), 'ffff----------');
 });
 
+test('en vane på pause får ikke bom, og slipper heller ikke unna dem den hadde', () => {
+  let s = A.open(play(withHabits(2), ...Array(5).fill('ff')), D(7)); // to dager glemt, og appen ikke åpnet imens
+  s = A.restoreHabit(A.archiveHabit(s, 'a', D(7), 5), 'a', D(12), 6);
+  s = A.strike(A.open(s, D(13)), D(13), 'a', { v: 'f' }, 7);
+  assert.deepEqual(habitStats(s, 'a', D(13)), { planned: 9, done: 6, lay: 0, rate: 6 / 9 }, 'sju før pausen, to etter');
+});
+
 test('dager banen var stengt, og dager vanen ikke sto på planen, holdes utenfor', () => {
   const s = play(withHabits(1), 'f', '', '', '', '', '', 'f');
   s.days[D(5)].plan = [];

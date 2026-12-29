@@ -39,7 +39,10 @@ export function HabitSheet({ id, onClose }) {
           ${time && html`<${Row} title="Vanligvis" value=${`rundt ${time}`} />`}
         </div>
       <//>
-      ${done && !A.isLocked(state, today) && html`<div class="group"><${Row} tone="bad" title="Angre dagens slag" onClick=${() => { tap(); act((s, t) => A.unstrike(s, today, id, t)); leave(); }} /></div>`}`}
+      ${done && !A.isLocked(state, today) && html`<div class="group"><${Row} tone="bad" title="Angre dagens slag" onClick=${() => { tap(); act((s, t) => A.unstrike(s, today, id, t)); leave(); }} /></div>`}
+      ${!h.to && html`
+        <${Section} foot="For en pause eller for godt. Det du har slått, blir stående, og dagene den er ute, teller ikke. Den hentes inn igjen nederst i bagen.">
+          <div class="group"><${Row} tone="act" title="Ta ut av bagen" onClick=${() => { tap(); act((s, t) => A.archiveHabit(s, id, today, t)); leave(); }} /></div><//>`}`}
     <//>`;
 }
 
@@ -110,9 +113,6 @@ export function HabitEditor({ id, idea, now, onSave, onClose }) {
       <//>
       <${Section} title="Symbol">
         <div class="group glyphs">${Object.entries(HABIT_ICONS).map(([name, label]) => html`<button type="button" aria-label=${label} aria-pressed=${h.icon === name} onClick=${() => { tap(); put({ icon: name }); }}><${Icon} name=${name} size=${26} /></button>`)}</div>
-      <//>
-      ${old && !old.to && html`
-        <${Section} foot="Det du har slått, blir stående på kortene. Du kan hente den inn igjen når du vil.">
-          <div class="group"><${Row} tone="bad" title="Ta ut av bagen" onClick=${() => { tap(); act((s, t) => A.archiveHabit(s, id, today, t)); leave(); }} /></div><//>`}`}
+      <//>`}
     <//>`;
 }

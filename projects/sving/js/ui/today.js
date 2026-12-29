@@ -69,19 +69,22 @@ export function Today() {
     if (still()) setCall(null);
   };
 
-  const swing = async (id, g) => {
+  const ready = () => { hold(null); pick(null); setSmall(null); };
+  // ring: hit from the ring on its row. The ball flies all the same, but nobody is taken up to it, or has to wait before the next one.
+  const swing = async (id, g, ring) => {
     const mine = ++turn.current, still = () => mine === turn.current, t = Date.now(), now = store.get(), before = dayView(now, today), water = id === 'water', h = state.habits[id];
-    const v = !water && h.lay && (small ?? view.wind === 2) ? 'l' : 'f';
+    const v = !water && h.lay && ((ring ? null : small) ?? view.wind === 2) ? 'l' : 'f';
     const next = water ? A.carryWater(now, before.water.id, today, t) : A.strike(now, today, id, { v, q: g.q }, t);
     const after = dayView(next, today), sid = water ? before.water.id : id;
     scene?.show(before); // it may still be playing strokes from the widget
-    setBusy(true); hold(id); setCall(g.word ? { text: cap(g.word) } : null);
+    setBusy(true); setCall(g.word ? { text: cap(g.word) } : null);
+    if (!ring) hold(id); else if (held) ready();
     store.set(next);
     const played = scene?.hit(after, after.strokes.find((s) => s.id === sid), {
       land: () => { if (still()) setCall({ text: strokeCall(hole, before.strokes.length, after.total, g, water), undo: id, sid }); },
     });
-    page.current.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => { if (still()) { hold(null); pick(null); setSmall(null); } }, 430);
+    if (!ring || after.complete) page.current.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!ring) setTimeout(() => { if (still()) ready(); }, 430);
     await played;
     if (!still()) return;
     if (after.complete) {
@@ -100,6 +103,8 @@ export function Today() {
     setCall(null); setBusy(false); hold(null); tap();
     act((s, t) => (id === 'water' ? A.uncarryWater(s, sid, t) : A.unstrike(s, today, id, t)));
   };
+  // The ring on a row puts the stroke on the card at once, and takes it off again.
+  const press = (id, sid = id) => (on) => { if (!on) return undo({ undo: id, sid }); tap(); swing(id, { q: null, word: null }, true); };
 
   const rest = view.planned.filter((id) => id !== up), left = view.planned.length - view.result.done, waterOpen = view.water && !view.water.done;
   const card = up && html`<${Next} key=${up} id=${up} view=${view} tone=${THEMES[hole.course.id].ball} gone=${!!held} small=${small ?? view.wind === 2} onSmall=${setSmall} onSwing=${(g) => swing(up, g)} teach=${nth === 1 && view.strokes.length < 2} />`;
@@ -116,9 +121,9 @@ export function Today() {
                   <div class="panel-head"><h2>${left ? strokesLeft(left) : 'Alt er slått'}</h2>${(nth >= 4 || view.wind != null) && html`<${WindChip} wind=${view.wind} />`}</div>
                   ${card}
                 </section>
-                <${Intro} nth=${nth} view=${view} />
-                ${rest.length > 0 && html`<div class="group">${rest.map((id) => html`<${Stroke} key=${id} h=${state.habits[id]} done=${view.strokes.find((s) => s.id === id)} onPick=${() => choose(id)} />`)}</div>`}`}
-        ${!off && up !== 'water' && html`<${Water} view=${view} nth=${nth} onPick=${!locked && (() => choose('water'))} />`}
+                <${Intro} key=${today} nth=${nth} view=${view} />
+                ${rest.length > 0 && html`<div class="group">${rest.map((id) => html`<${Stroke} key=${id} h=${state.habits[id]} done=${view.strokes.find((s) => s.id === id)} onPick=${() => choose(id)} onRing=${press(id)} />`)}</div>`}`}
+        ${!off && up !== 'water' && html`<${Water} view=${view} nth=${nth} onPick=${!locked && (() => choose('water'))} onRing=${!locked && view.water && press('water', view.water.id)} />`}
         ${!off && !finished && left > 0 && html`<${Stakes} water=${waterOpen} />`}
         ${finished && html`<${After} view=${view} />`}
       </div>
@@ -174,6 +179,7 @@ function DayMenu({ from, view, onClose }) {
 // ---------- Strokes ----------
 
 const Tick = ({ color }) => html`<span class="tickmark" style=${{ '--c': color }}><${Icon} name="check" size=${15} /></span>`;
+const Ghost = ({ color }) => html`<span class="ghost" style=${{ '--c': color }} />`;
 const doneText = (s) => `${s.v === 'l' ? 'Lagt opp' : 'Slått'} ${clock(s.at)}`;
 
 // The next stroke, always in the same place, so the thumb knows where the ball is.
@@ -196,14 +202,21 @@ function Next({ id, view, tone, gone, small, teach, onSmall, onSwing }) {
     </article>`;
 }
 
-function Stroke({ h, done, onPick }) {
+// A row about something that is done or not. With onRing the ring is a button of its own beside it.
+const Hit = ({ done, color, onRing, ...row }) => {
+  const mark = done ? html`<${Tick} color=${color} />` : html`<${Ghost} color=${color} />`;
+  return onRing ? html`
+    <div class="row-wrap split" style="--from: 63px"><${Row} ...${row} />
+      <button class="hit" role="checkbox" aria-checked=${done ? 'true' : 'false'} aria-label=${row.title} onClick=${() => onRing(!done)}>${mark}<${Feel} /></button></div>`
+    : html`<${Row} ...${row}>${mark}<//>`;
+};
+
+function Stroke({ h, done, onPick, onRing }) {
   const { open } = useApp();
-  return html`
-    <${Row} lead=${html`<${Tile} icon=${h.icon} color=${h.color} />`} title=${h.name} sub=${done ? doneText(done) : cueText(h)} onClick=${done ? () => open(HabitSheet, { id: h.id }) : onPick}>
-      ${done ? html`<${Tick} color=${tile(h.color)} />` : html`<span class="ghost" style=${{ '--c': tile(h.color) }} />`}<//>`;
+  return html`<${Hit} done=${done} color=${tile(h.color)} onRing=${onRing} lead=${html`<${Tile} icon=${h.icon} color=${h.color} />`} title=${h.name} sub=${done ? doneText(done) : cueText(h)} onClick=${done ? () => open(HabitSheet, { id: h.id }) : onPick} />`;
 }
 
-function Water({ view, nth, onPick }) {
+function Water({ view, nth, onPick, onRing }) {
   const { state, today, open } = useApp(), w = view.water, age = w && A.waterAge(w, today);
   const next = Object.values(state.waters).find((x) => !x.done && !x.dropped && x.since > today);
   if (!w && next) return html`<div class="group"><${Row} lead=${html`<${Tile} icon="waves" bg=${WATER.tile} />`} title=${next.text} sub="Vannhinder i morgen" chev onClick=${() => open(WaterSheet, { id: next.id })} /></div>`;
@@ -211,8 +224,7 @@ function Water({ view, nth, onPick }) {
     <div class="group"><${Row} lead=${html`<${Tile} icon="waves" bg=${WATER.tile} />`} title="Legg inn et vannhinder" sub="Det du helst vil utsette" onClick=${() => open(WaterSheet)}><${Icon} name="plus" size=${18} style=${{ color: 'var(--accent)' }} /><//></div>`;
   return html`
     <div class="group">
-      <${Row} lead=${html`<${Tile} icon="waves" bg=${WATER.tile} />`} title=${w.text} sub=${w.done ? `Over vannet ${clock(w.t)}` : age === 1 ? 'Vannhinder' : `Vannhinder, dag ${age}`} onClick=${w.done || !onPick ? () => open(WaterSheet, { id: w.id }) : onPick}>
-        ${w.done ? html`<${Tick} color=${WATER.tile} />` : html`<span class="ghost" style=${{ '--c': WATER.tile }} />`}<//>
+      <${Hit} done=${w.done} color=${WATER.tile} onRing=${onRing} lead=${html`<${Tile} icon="waves" bg=${WATER.tile} />`} title=${w.text} sub=${w.done ? `Over vannet ${clock(w.t)}` : age === 1 ? 'Vannhinder' : `Vannhinder, dag ${age}`} onClick=${w.done || !onPick ? () => open(WaterSheet, { id: w.id }) : onPick} />
       ${w.done && html`<${Row} title=${next ? `I morgen: ${next.text}` : 'Legg inn et for i morgen'} tone=${next ? '' : 'act'} chev=${!!next} onClick=${() => open(WaterSheet, next ? { id: next.id } : {})} />`}
     </div>`;
 }
@@ -240,10 +252,11 @@ function Stakes({ water }) {
   return html`<p class="stakes t-sub dim">Par i dag gir ${fmtHcp(o.par)}.${water ? ` Birdie gir ${fmtHcp(o.birdie)}.` : ''}</p>`;
 }
 
+// It stays while the page does. If it went with the first stroke, the rows would jump under the finger that was on its way to the next.
 function Intro({ nth, view }) {
-  const { state, today, act, open } = useApp();
+  const { state, today, act, open } = useApp(), [early] = useState(!view.strokes.length);
   const it = INTROS.find((i) => i.hole <= nth && !state.settings.tips[`intro:${i.id}`]);
-  if (!it || view.strokes.length || (it.id === 'water' && view.water) || (it.id === 'wind' && view.wind != null)) return null;
+  if (!it || !early || (it.id === 'water' && view.water) || (it.id === 'wind' && view.wind != null)) return null;
   const away = () => act((s) => A.dismissTip(s, `intro:${it.id}`, today));
   return html`
     <section class="group intro">

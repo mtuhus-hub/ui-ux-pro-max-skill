@@ -22,6 +22,12 @@ dårlige dager og er verdt å jobbe for: handicapet. Appen låner hele den logik
   det er et råd og ikke en grense.
 - **Hold ballen inne, slipp når ringen lukkes.** 0,9 sekunder opp og 0,3 ned, altså
   3:1, det samme forholdet som i en god golfsving. Et vanlig trykk virker også.
+- **Ringen i raden er en knapp.** Den ser ut som en avkryssing, og da skal den virke som
+  en: ett trykk fører slaget, et til tar det tilbake. Ballen flyr som ellers, men siden
+  flytter seg ikke, og neste rad kan trykkes med det samme. Trykk på navnet velger fortsatt
+  bare vanen, for den som vil svinge.
+- **En vane kan ta pause for seg.** «Ta ut av bagen» står på selve vanen, ikke gjemt nederst i
+  skjemaet. Dagene den er ute, teller ikke, og bommene den hadde fra før, står.
 - **Ballen flyr på et 3D-hull** og ligger der den landet til neste slag. Hver vane
   tegner sin egen ballbane. Når dagen er ferdig, ser du alle banene samlet.
 - **Du får et nytt hull når du har spilt dagens.** 18 hull er en bane, og det er seks baner.

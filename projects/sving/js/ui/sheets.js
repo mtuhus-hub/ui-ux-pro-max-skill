@@ -178,6 +178,7 @@ export function SpareSheet({ onClose }) {
 
 const RULES = [
   ['Dagen er et hull', 'Hver vane er ett slag. Du velger selv hvilke dager den skal slås. Slår du alle, er det par.'],
+  ['Har du det travelt', 'Et trykk på ringen til høyre i raden fører slaget med det samme. Et trykk til tar det tilbake.'],
   ['Hullet venter', 'Får du ikke spilt en dag, står hullet der til neste gang. Du hopper aldri over noe.'],
   ['Legg opp', 'Den lille versjonen teller som gjort. Det er den som holder deg i spill når dagen blåser.'],
   ['Vannhinderet', 'Den ene tingen du helst vil utsette. Kommer du over, får du ett slag i pluss. Lar du være, koster det ingenting.'],
